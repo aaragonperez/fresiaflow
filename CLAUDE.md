@@ -36,7 +36,7 @@ Este documento proporciona una guía completa para asistentes de IA que trabajan
 - Conciliación bancaria con facturas
 - Gestión de tareas diarias
 - Orquestación de IA con OpenAI API (clasificación de documentos, extracción, chat)
-- RAG (Retrieval-Augmented Generation) con procedimientos internos
+- RAG (Retrieval-Augmented Generation) - **Arquitectura preparada, implementación pendiente**
 - Sincronización con OneDrive para ingesta de facturas
 - Notificaciones por WhatsApp vía Meta API
 - Módulo contable completo con asientos contables
@@ -711,9 +711,31 @@ git pull origin claude/add-claude-documentation-m6l3I
 
 ### RAG (Retrieval-Augmented Generation)
 
+**Estado**: ⚠️ **ARQUITECTURA PREPARADA - IMPLEMENTACIÓN PENDIENTE**
+
 **Propósito**: Recuperar procedimientos/documentos internos para aumentar respuestas de IA.
 
-**Implementación**: Adaptador de vector store en `Adapters/Outbound/Rag/`
+**Lo que SÍ está implementado**:
+- ✅ Puerto `IVectorStore` definido (`Application/Ports/Outbound/IVectorStore.cs`)
+- ✅ Métodos: `StoreDocumentAsync`, `SearchSimilarAsync`, `DeleteDocumentAsync`
+- ✅ Adaptador `VectorStoreAdapter` creado (`Adapters/Outbound/Rag/`)
+- ✅ Registrado en DI (`Infrastructure/DependencyInjection.cs`)
+- ✅ Integrado en `FresiaFlowOrchestrator` y `ProposeDailyPlanUseCase`
+
+**Lo que NO está implementado (código stub)**:
+- ❌ Base de datos vectorial real (solo `Dictionary` en memoria)
+- ❌ Generación de embeddings con OpenAI API (retorna array vacío)
+- ❌ Búsqueda semántica real (retorna documentos aleatorios con score fijo 0.85)
+- ❌ Ingesta de procedimientos internos
+- ❌ Cálculo de similitud coseno
+
+**Próximos Pasos para Implementación**:
+1. Elegir base de datos vectorial: Pinecone, Weaviate, Qdrant, o pgvector (extensión PostgreSQL)
+2. Implementar llamadas a OpenAI Embeddings API (`text-embedding-ada-002`)
+3. Crear proceso de ingesta de documentos internos
+4. Implementar búsqueda semántica con similitud coseno real
+
+**Ubicación**: `/home/user/fresiaflow/src/FresiaFlow.Adapters/Outbound/Rag/VectorStoreAdapter.cs`
 
 ---
 
