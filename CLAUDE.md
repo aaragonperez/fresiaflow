@@ -1,312 +1,312 @@
-# CLAUDE.md - AI Assistant Guide for FresiaFlow
+# CLAUDE.md - Guía para Asistentes de IA en FresiaFlow
 
-**Last Updated**: 2026-01-22
-**Version**: 1.0
+**Última Actualización**: 2026-01-22
+**Versión**: 1.0
 
-This document provides comprehensive guidance for AI assistants working with the FresiaFlow codebase. It covers architecture, conventions, workflows, and key patterns that must be followed.
-
----
-
-## Table of Contents
-
-- [Project Overview](#project-overview)
-- [Codebase Structure](#codebase-structure)
-- [Architecture Principles](#architecture-principles)
-- [Technology Stack](#technology-stack)
-- [Development Workflows](#development-workflows)
-- [Testing Conventions](#testing-conventions)
-- [Git Conventions](#git-conventions)
-- [API Structure](#api-structure)
-- [Domain Model](#domain-model)
-- [AI Orchestration](#ai-orchestration)
-- [Important Conventions](#important-conventions)
-- [Anti-Patterns to Avoid](#anti-patterns-to-avoid)
-- [File Locations Reference](#file-locations-reference)
-- [Quick Command Reference](#quick-command-reference)
+Este documento proporciona una guía completa para asistentes de IA que trabajan con el código de FresiaFlow. Cubre arquitectura, convenciones, flujos de trabajo y patrones clave que deben seguirse.
 
 ---
 
-## Project Overview
+## Tabla de Contenidos
 
-**FresiaFlow** is a virtual administrative secretary system for micro-SMEs (micro-pymes), focusing on invoice management, banking reconciliation, and task automation using AI.
-
-**Core Capabilities:**
-- Invoice management (PDF upload, OCR extraction, validation)
-- Bank transaction synchronization via Open Banking (TrueLayer)
-- Bank reconciliation with invoices
-- Daily task management
-- AI orchestration with OpenAI API (document classification, extraction, chat)
-- RAG (Retrieval-Augmented Generation) with internal procedures
-- OneDrive synchronization for invoice ingestion
-- WhatsApp notifications via Meta API
-- Full accounting module with journal entries
-
-**Primary Language**: Spanish (for domain concepts, documentation, and user-facing content)
-**Code Language**: English (for code, comments, and technical documentation)
+- [Visión General del Proyecto](#visión-general-del-proyecto)
+- [Estructura del Código](#estructura-del-código)
+- [Principios de Arquitectura](#principios-de-arquitectura)
+- [Stack Tecnológico](#stack-tecnológico)
+- [Flujos de Trabajo de Desarrollo](#flujos-de-trabajo-de-desarrollo)
+- [Convenciones de Testing](#convenciones-de-testing)
+- [Convenciones de Git](#convenciones-de-git)
+- [Estructura de la API](#estructura-de-la-api)
+- [Modelo de Dominio](#modelo-de-dominio)
+- [Orquestación de IA](#orquestación-de-ia)
+- [Convenciones Importantes](#convenciones-importantes)
+- [Anti-Patrones a Evitar](#anti-patrones-a-evitar)
+- [Referencia de Ubicaciones de Archivos](#referencia-de-ubicaciones-de-archivos)
+- [Referencia Rápida de Comandos](#referencia-rápida-de-comandos)
 
 ---
 
-## Codebase Structure
+## Visión General del Proyecto
+
+**FresiaFlow** es un sistema de secretaría administrativa virtual para micro-pymes, enfocado en la gestión de facturas, conciliación bancaria y automatización de tareas usando IA.
+
+**Capacidades Principales:**
+- Gestión de facturas (carga de PDF, extracción OCR, validación)
+- Sincronización de transacciones bancarias vía Open Banking (TrueLayer)
+- Conciliación bancaria con facturas
+- Gestión de tareas diarias
+- Orquestación de IA con OpenAI API (clasificación de documentos, extracción, chat)
+- RAG (Retrieval-Augmented Generation) con procedimientos internos
+- Sincronización con OneDrive para ingesta de facturas
+- Notificaciones por WhatsApp vía Meta API
+- Módulo contable completo con asientos contables
+
+**Idioma Principal**: Español (para conceptos de dominio, documentación y contenido para usuarios)
+**Idioma de Código**: Inglés (para código, comentarios y documentación técnica)
+
+---
+
+## Estructura del Código
 
 ```
 /home/user/fresiaflow/
 ├── src/                              # Backend (C# / ASP.NET Core 8.0)
-│   ├── FresiaFlow.Domain/            # Pure domain (NO external dependencies)
-│   │   ├── Invoices/                 # Invoice aggregates
-│   │   ├── InvoicesReceived/         # Received invoices (facturas recibidas)
-│   │   ├── Banking/                  # Bank accounts & transactions
-│   │   ├── Accounting/               # Accounting entries
-│   │   ├── Reconciliation/           # Bank reconciliation
-│   │   ├── Tasks/                    # Daily tasks
-│   │   └── Shared/                   # Value objects (Money, DateRange)
+│   ├── FresiaFlow.Domain/            # Dominio puro (SIN dependencias externas)
+│   │   ├── Invoices/                 # Agregados de factura
+│   │   ├── InvoicesReceived/         # Facturas recibidas
+│   │   ├── Banking/                  # Cuentas bancarias y transacciones
+│   │   ├── Accounting/               # Asientos contables
+│   │   ├── Reconciliation/           # Conciliación bancaria
+│   │   ├── Tasks/                    # Tareas diarias
+│   │   └── Shared/                   # Objetos de valor (Money, DateRange)
 │   │
-│   ├── FresiaFlow.Application/       # Use cases, ports, orchestration
-│   │   ├── UseCases/                 # Application use cases
+│   ├── FresiaFlow.Application/       # Casos de uso, puertos, orquestación
+│   │   ├── UseCases/                 # Casos de uso de aplicación
 │   │   │   ├── Invoices/
 │   │   │   ├── Banking/
 │   │   │   ├── Accounting/
 │   │   │   ├── Dashboard/
 │   │   │   └── Tasks/
-│   │   ├── Ports/                    # Port interfaces (outbound & inbound)
-│   │   │   ├── Outbound/             # External dependencies (repos, services)
-│   │   │   └── Inbound/              # Use case contracts
-│   │   └── Services/                 # Application services (AI orchestrator)
+│   │   ├── Ports/                    # Interfaces de puertos (salida y entrada)
+│   │   │   ├── Outbound/             # Dependencias externas (repos, servicios)
+│   │   │   └── Inbound/              # Contratos de casos de uso
+│   │   └── Services/                 # Servicios de aplicación (orquestador IA)
 │   │
-│   ├── FresiaFlow.Adapters/          # Port implementations
-│   │   ├── Inbound/                  # API Controllers, DTOs
+│   ├── FresiaFlow.Adapters/          # Implementaciones de puertos
+│   │   ├── Inbound/                  # Controladores API, DTOs
 │   │   │   └── Api/Controllers/
-│   │   └── Outbound/                 # Repository, OpenAI, Banking, etc.
+│   │   └── Outbound/                 # Repositorio, OpenAI, Banking, etc.
 │   │       ├── Persistence/          # EF Core + PostgreSQL
-│   │       ├── OpenAI/               # Invoice extraction, chat
-│   │       ├── Storage/              # File system
-│   │       ├── Banking/              # TrueLayer integration
-│   │       ├── Pdf/                  # PdfPig text extraction
-│   │       ├── Excel/                # Import/export
-│   │       ├── OneDrive/             # Sync service
+│   │       ├── OpenAI/               # Extracción de facturas, chat
+│   │       ├── Storage/              # Sistema de archivos
+│   │       ├── Banking/              # Integración TrueLayer
+│   │       ├── Pdf/                  # Extracción de texto PdfPig
+│   │       ├── Excel/                # Importación/exportación
+│   │       ├── OneDrive/             # Servicio de sincronización
 │   │       ├── WhatsApp/             # Meta API
 │   │       └── Rag/                  # Vector store
 │   │
-│   ├── FresiaFlow.Infrastructure/    # DI configuration
-│   │   └── DependencyInjection.cs    # Central DI wiring
+│   ├── FresiaFlow.Infrastructure/    # Configuración DI
+│   │   └── DependencyInjection.cs    # Configuración central de DI
 │   │
-│   ├── FresiaFlow.Api/               # ASP.NET Core entry point
+│   ├── FresiaFlow.Api/               # Punto de entrada ASP.NET Core
 │   │   ├── Program.cs
-│   │   ├── appsettings.json          # Configuration
+│   │   ├── appsettings.json          # Configuración
 │   │   └── appsettings.Development.json
 │   │
-│   └── FresiaFlow.Tests/             # Unit & integration tests
+│   └── FresiaFlow.Tests/             # Tests unitarios e integración
 │       ├── Domain/
 │       ├── Application/
 │       └── Adapters/
 │
-├── apps/                             # Frontend applications
-│   ├── fresiaflow-web/               # Angular 17 web app
-│   │   ├── domain/                   # Domain models (TypeScript)
-│   │   ├── ports/                    # Port interfaces
+├── apps/                             # Aplicaciones frontend
+│   ├── fresiaflow-web/               # Aplicación web Angular 17
+│   │   ├── domain/                   # Modelos de dominio (TypeScript)
+│   │   ├── ports/                    # Interfaces de puertos
 │   │   ├── application/              # Facades
-│   │   ├── infrastructure/           # HTTP adapters, services
-│   │   │   └── api/                  # API implementations
-│   │   └── ui/                       # Angular components
+│   │   ├── infrastructure/           # Adaptadores HTTP, servicios
+│   │   │   └── api/                  # Implementaciones de API
+│   │   └── ui/                       # Componentes Angular
 │   │       ├── components/
 │   │       ├── pages/
 │   │       └── layout/
 │   │
 │   └── fresiaflow-mobile/            # Ionic + Angular (scaffolding)
 │
-├── docs/                             # Comprehensive documentation
-│   ├── 01-usuarios/                  # End-user guides
-│   ├── 02-setup/                     # Installation & configuration
-│   ├── 03-api/                       # API documentation
-│   ├── 04-funcionalidades/           # Feature modules
-│   ├── 05-desarrollo/                # Developer guides
-│   └── 06-agentes/                   # AI agent documentation
-│       ├── ARQ.md                    # Hexagonal Architect
-│       ├── DOM.md                    # Domain Expert
-│       ├── INT.md                    # Integration Engineer
-│       ├── IA.md                     # AI Specialist
-│       ├── REV.md                    # Code Reviewer
-│       ├── COG.md                    # Cognitive Optimizer
+├── docs/                             # Documentación completa
+│   ├── 01-usuarios/                  # Guías para usuarios finales
+│   ├── 02-setup/                     # Instalación y configuración
+│   ├── 03-api/                       # Documentación de API
+│   ├── 04-funcionalidades/           # Módulos de funcionalidades
+│   ├── 05-desarrollo/                # Guías para desarrolladores
+│   └── 06-agentes/                   # Documentación de agentes IA
+│       ├── ARQ.md                    # Arquitecto Hexagonal
+│       ├── DOM.md                    # Experto en Dominio
+│       ├── INT.md                    # Ingeniero de Integración
+│       ├── IA.md                     # Especialista en IA
+│       ├── REV.md                    # Revisor de Código
+│       ├── COG.md                    # Optimizador Cognitivo
 │       ├── PO.md                     # Product Owner
-│       ├── DOC.md                    # Documentation Specialist
-│       └── AYU.md                    # User Help Generator
+│       ├── DOC.md                    # Especialista en Documentación
+│       └── AYU.md                    # Generador de Ayuda
 │
-├── .cursor/                          # Cursor IDE configuration
-│   ├── rules.md                      # Agent routing rules
-│   └── prompts.md                    # Agent prompt templates
+├── .cursor/                          # Configuración Cursor IDE
+│   ├── rules.md                      # Reglas de enrutamiento de agentes
+│   └── prompts.md                    # Plantillas de prompts
 │
-├── docker-compose.yml                # Multi-container orchestration
-├── README.md                         # Project overview (Spanish)
-├── README.Docker.md                  # Docker setup guide
-└── FresiaFlow.sln                    # Visual Studio solution
+├── docker-compose.yml                # Orquestación multi-contenedor
+├── README.md                         # Visión general del proyecto
+├── README.Docker.md                  # Guía de configuración Docker
+└── FresiaFlow.sln                    # Solución de Visual Studio
 ```
 
 ---
 
-## Architecture Principles
+## Principios de Arquitectura
 
-FresiaFlow follows **strict Hexagonal Architecture (Ports & Adapters)**. These principles are NON-NEGOTIABLE:
+FresiaFlow sigue **estrictamente la Arquitectura Hexagonal (Puertos y Adaptadores)**. Estos principios son NO NEGOCIABLES:
 
-### 1. Pure Domain Layer
+### 1. Capa de Dominio Pura
 
-**CRITICAL RULE**: The Domain layer has ZERO external dependencies.
+**REGLA CRÍTICA**: La capa de Dominio tiene CERO dependencias externas.
 
 - ❌ NO Entity Framework
 - ❌ NO HTTP/ASP.NET
 - ❌ NO OpenAI
-- ❌ NO database libraries
-- ❌ NO external NuGet packages (except primitives)
-- ✅ ONLY plain C# classes, value objects, and business rules
+- ❌ NO librerías de base de datos
+- ❌ NO paquetes NuGet externos (excepto primitivos)
+- ✅ SOLO clases C# puras, objetos de valor y reglas de negocio
 
-**Why**: Ensures business logic is testable, maintainable, and independent of infrastructure changes.
+**Por qué**: Asegura que la lógica de negocio es testeable, mantenible e independiente de cambios en infraestructura.
 
-**File**: `/home/user/fresiaflow/src/FresiaFlow.Domain/`
+**Archivo**: `/home/user/fresiaflow/src/FresiaFlow.Domain/`
 
-### 2. Port & Adapter Pattern
+### 2. Patrón de Puertos y Adaptadores
 
-**Outbound Ports** (Application → Infrastructure):
-- Defined as interfaces in `FresiaFlow.Application/Ports/Outbound/`
-- Implemented in `FresiaFlow.Adapters/Outbound/`
-- Examples: `IInvoiceRepository`, `IOpenAIClient`, `IBankProvider`, `IFileStorage`
+**Puertos de Salida (Outbound)** (Aplicación → Infraestructura):
+- Definidos como interfaces en `FresiaFlow.Application/Ports/Outbound/`
+- Implementados en `FresiaFlow.Adapters/Outbound/`
+- Ejemplos: `IInvoiceRepository`, `IOpenAIClient`, `IBankProvider`, `IFileStorage`
 
-**Inbound Ports** (Infrastructure → Application):
-- Defined as interfaces in `FresiaFlow.Application/Ports/Inbound/`
-- Use case contracts (e.g., `IUploadInvoiceUseCase`)
-- Implemented by use cases in `FresiaFlow.Application/UseCases/`
+**Puertos de Entrada (Inbound)** (Infraestructura → Aplicación):
+- Definidos como interfaces en `FresiaFlow.Application/Ports/Inbound/`
+- Contratos de casos de uso (ej., `IUploadInvoiceUseCase`)
+- Implementados por casos de uso en `FresiaFlow.Application/UseCases/`
 
-**Adapters**:
-- Inbound: Controllers in `FresiaFlow.Adapters/Inbound/Api/Controllers/`
-- Outbound: Implementations in `FresiaFlow.Adapters/Outbound/`
+**Adaptadores**:
+- Entrada: Controladores en `FresiaFlow.Adapters/Inbound/Api/Controllers/`
+- Salida: Implementaciones en `FresiaFlow.Adapters/Outbound/`
 
-### 3. Dependency Flow
+### 3. Flujo de Dependencias
 
 ```
-FresiaFlow.Domain         ← NO imports from other layers
+FresiaFlow.Domain         ← SIN importaciones de otras capas
     ↑
-FresiaFlow.Application    ← Imports Domain only
+FresiaFlow.Application    ← Importa solo Domain
     ↑
-FresiaFlow.Adapters       ← Imports Application, implements ports
-FresiaFlow.Infrastructure ← Wires everything together
+FresiaFlow.Adapters       ← Importa Application, implementa puertos
+FresiaFlow.Infrastructure ← Conecta todo
     ↑
-FresiaFlow.Api            ← Entry point (Program.cs)
+FresiaFlow.Api            ← Punto de entrada (Program.cs)
 ```
 
-### 4. Frontend Hexagonal Structure (Adapted)
+### 4. Estructura Hexagonal Frontend (Adaptada)
 
-Angular frontend follows adapted hexagonal pattern:
+El frontend Angular sigue un patrón hexagonal adaptado:
 
 ```
-domain/         → Data models (Invoice, Task, Dashboard)
-ports/          → Port interfaces (InvoiceApiPort, TaskApiPort)
-application/    → Facades (InvoiceFacade, TaskFacade) - orchestration
-infrastructure/ → HTTP adapters, services (implements ports)
-ui/             → Components, pages, layout (presentation)
+domain/         → Modelos de datos (Invoice, Task, Dashboard)
+ports/          → Interfaces de puertos (InvoiceApiPort, TaskApiPort)
+application/    → Facades (InvoiceFacade, TaskFacade) - orquestación
+infrastructure/ → Adaptadores HTTP, servicios (implementa puertos)
+ui/             → Componentes, páginas, layout (presentación)
 ```
 
-### 5. No Business Logic in Controllers or Components
+### 5. Sin Lógica de Negocio en Controladores o Componentes
 
-**Backend**: Controllers ONLY delegate to use cases. No business logic.
-**Frontend**: Components ONLY call facades. No business logic.
+**Backend**: Los controladores SOLO delegan a casos de uso. Sin lógica de negocio.
+**Frontend**: Los componentes SOLO llaman a facades. Sin lógica de negocio.
 
-### 6. AI as Orchestrator, Not Decision Maker
+### 6. IA como Orquestador, No como Tomador de Decisiones
 
-**CRITICAL**: AI does NOT make business decisions or enforce accounting rules.
+**CRÍTICO**: La IA NO toma decisiones de negocio ni aplica reglas contables.
 
-- AI extracts data from documents (OCR, classification)
-- AI assists with natural language queries
-- Business rules are DETERMINISTIC and live in Domain/Application
-- Validation happens AFTER AI extraction using domain rules
+- La IA extrae datos de documentos (OCR, clasificación)
+- La IA asiste con consultas en lenguaje natural
+- Las reglas de negocio son DETERMINISTAS y viven en Domain/Application
+- La validación ocurre DESPUÉS de la extracción de IA usando reglas de dominio
 
 ---
 
-## Technology Stack
+## Stack Tecnológico
 
 ### Backend
 
-| Technology | Version | Purpose |
-|------------|---------|---------|
-| .NET | 8.0 | Backend framework |
+| Tecnología | Versión | Propósito |
+|------------|---------|-----------|
+| .NET | 8.0 | Framework backend |
 | ASP.NET Core | 8.0 | Web API |
 | Entity Framework Core | 8.0 | ORM |
-| PostgreSQL | 16 | Database |
-| Npgsql | Latest | PostgreSQL provider |
-| OpenAI API | Latest | LLM for extraction & chat |
-| PdfPig | Latest | PDF text extraction |
-| ClosedXML / EPPlus | Latest | Excel import/export |
-| SignalR | 8.0 | Real-time WebSocket |
-| xUnit / NUnit | Latest | Testing framework |
+| PostgreSQL | 16 | Base de datos |
+| Npgsql | Latest | Proveedor PostgreSQL |
+| OpenAI API | Latest | LLM para extracción y chat |
+| PdfPig | Latest | Extracción de texto de PDF |
+| ClosedXML / EPPlus | Latest | Importación/exportación Excel |
+| SignalR | 8.0 | WebSocket en tiempo real |
+| xUnit / NUnit | Latest | Framework de testing |
 
-**Key NuGet Packages**:
+**Paquetes NuGet Clave**:
 - `Npgsql.EntityFrameworkCore.PostgreSQL`
 - `Microsoft.EntityFrameworkCore.Design`
-- `OpenAI` (official SDK)
+- `OpenAI` (SDK oficial)
 - `PdfPig`
 - `ClosedXML`
 - `Microsoft.AspNetCore.SignalR`
 
 ### Frontend
 
-| Technology | Version | Purpose |
-|------------|---------|---------|
-| Angular | 17.0 | Frontend framework |
-| TypeScript | 5.2 | Typed JavaScript |
-| RxJS | 7.8 | Reactive programming |
-| PrimeNG | 17.18 | UI component library |
-| PrimeIcons | Latest | Icon library |
-| Cypress | 15.8 | E2E testing |
+| Tecnología | Versión | Propósito |
+|------------|---------|-----------|
+| Angular | 17.0 | Framework frontend |
+| TypeScript | 5.2 | JavaScript tipado |
+| RxJS | 7.8 | Programación reactiva |
+| PrimeNG | 17.18 | Librería de componentes UI |
+| PrimeIcons | Latest | Librería de iconos |
+| Cypress | 15.8 | Testing E2E |
 
-**Frontend Commands**:
+**Comandos Frontend**:
 ```bash
 cd apps/fresiaflow-web
 npm install
-npm start              # ng serve with proxy
-npm run build          # Production build
-npm run e2e            # Cypress E2E tests
-npm run e2e:headless   # Headless Cypress
+npm start              # ng serve con proxy
+npm run build          # Build de producción
+npm run e2e            # Tests E2E Cypress
+npm run e2e:headless   # Cypress sin interfaz
 ```
 
-### Infrastructure
+### Infraestructura
 
-- **Database**: PostgreSQL 16 Alpine (Docker)
-- **Web Server**: nginx (for Angular in Docker)
-- **Containerization**: Docker + Docker Compose
-- **Version Control**: Git
+- **Base de Datos**: PostgreSQL 16 Alpine (Docker)
+- **Servidor Web**: nginx (para Angular en Docker)
+- **Contenedorización**: Docker + Docker Compose
+- **Control de Versiones**: Git
 
-### External Services
+### Servicios Externos
 
 - **OpenAI API**: GPT-4o, GPT-4o-mini
 - **TrueLayer**: Open Banking AIS (Account Information Services)
-- **Meta WhatsApp API**: Notifications
-- **OneDrive API**: File synchronization
+- **Meta WhatsApp API**: Notificaciones
+- **OneDrive API**: Sincronización de archivos
 
 ---
 
-## Development Workflows
+## Flujos de Trabajo de Desarrollo
 
-### Backend Development
+### Desarrollo Backend
 
-**1. Database Migrations**
+**1. Migraciones de Base de Datos**
 
 ```bash
-# Create migration
+# Crear migración
 cd /home/user/fresiaflow
-dotnet ef migrations add MigrationName \
+dotnet ef migrations add NombreMigracion \
   --project src/FresiaFlow.Adapters \
   --startup-project src/FresiaFlow.Api
 
-# Apply migration
+# Aplicar migración
 dotnet ef database update \
   --project src/FresiaFlow.Adapters \
   --startup-project src/FresiaFlow.Api
 
-# Rollback migration
-dotnet ef database update PreviousMigrationName \
+# Revertir migración
+dotnet ef database update NombreMigracionAnterior \
   --project src/FresiaFlow.Adapters \
   --startup-project src/FresiaFlow.Api
 ```
 
-**IMPORTANT**: Migrations are auto-applied on API startup in `Program.cs`.
+**IMPORTANTE**: Las migraciones se aplican automáticamente al iniciar la API en `Program.cs`.
 
-**2. Running Backend**
+**2. Ejecutar Backend**
 
 ```bash
 cd /home/user/fresiaflow/src/FresiaFlow.Api
@@ -315,54 +315,54 @@ dotnet run
 # Swagger: http://localhost:5000/swagger
 ```
 
-**3. Running Tests**
+**3. Ejecutar Tests**
 
 ```bash
 cd /home/user/fresiaflow/src/FresiaFlow.Tests
 dotnet test
 ```
 
-### Frontend Development
+### Desarrollo Frontend
 
-**1. Development Server**
+**1. Servidor de Desarrollo**
 
 ```bash
 cd /home/user/fresiaflow/apps/fresiaflow-web
 npm install
-npm start  # Uses proxy.conf.json to proxy /api/* to localhost:5000
+npm start  # Usa proxy.conf.json para proxy de /api/* a localhost:5000
 # Frontend: http://localhost:4200
 ```
 
-**2. Building**
+**2. Build**
 
 ```bash
-npm run build  # Production build → dist/fresiaflow-web
+npm run build  # Build de producción → dist/fresiaflow-web
 ```
 
-**3. E2E Tests**
+**3. Tests E2E**
 
 ```bash
-npm run e2e            # Opens Cypress UI
-npm run e2e:headless   # Runs tests headlessly
+npm run e2e            # Abre interfaz de Cypress
+npm run e2e:headless   # Ejecuta tests sin interfaz
 ```
 
-**Test Files**: `/home/user/fresiaflow/apps/fresiaflow-web/cypress/e2e/`
+**Archivos de Test**: `/home/user/fresiaflow/apps/fresiaflow-web/cypress/e2e/`
 
-### Docker Workflow
+### Flujo de Trabajo Docker
 
-**Start all services**:
+**Iniciar todos los servicios**:
 ```bash
 cd /home/user/fresiaflow
 docker-compose up -d
 ```
 
-**Access**:
+**Acceso**:
 - Frontend: http://localhost:4200
 - API: http://localhost:5000
 - Swagger: http://localhost:5000/swagger
-- PostgreSQL: localhost:5432 (user: postgres, password: Fresia_31)
+- PostgreSQL: localhost:5432 (usuario: postgres, contraseña: Fresia_31)
 
-**Rebuild**:
+**Reconstruir**:
 ```bash
 docker-compose up -d --build
 ```
@@ -374,82 +374,82 @@ docker-compose logs -f web
 docker-compose logs -f postgres
 ```
 
-**Stop**:
+**Detener**:
 ```bash
-docker-compose down        # Keep volumes
-docker-compose down -v     # Remove volumes (DELETE DATABASE)
+docker-compose down        # Mantiene volúmenes
+docker-compose down -v     # Elimina volúmenes (BORRA LA BASE DE DATOS)
 ```
 
 ---
 
-## Testing Conventions
+## Convenciones de Testing
 
-### Backend Testing
+### Testing Backend
 
-**Location**: `/home/user/fresiaflow/src/FresiaFlow.Tests/`
+**Ubicación**: `/home/user/fresiaflow/src/FresiaFlow.Tests/`
 
-**Structure**:
+**Estructura**:
 ```
 FresiaFlow.Tests/
-├── Domain/              # Domain entity tests
+├── Domain/              # Tests de entidades de dominio
 │   ├── InvoiceTests.cs
 │   ├── InvoiceRulesTests.cs
 │   └── MoneyTests.cs
-├── Application/         # Use case tests
+├── Application/         # Tests de casos de uso
 │   ├── UploadInvoiceUseCaseTests.cs
 │   └── DashboardUseCaseTests.cs
-└── Adapters/            # Adapter tests
+└── Adapters/            # Tests de adaptadores
     ├── TasksControllerTests.cs
     └── SignalRSyncProgressNotifierTests.cs
 ```
 
-**Patterns**:
-- Use **AAA pattern**: Arrange, Act, Assert
-- Mock external dependencies (repositories, services)
-- Test business rules in Domain tests
-- Test orchestration in Application tests
-- Test HTTP behavior in Adapter tests
+**Patrones**:
+- Usar **patrón AAA**: Arrange (Preparar), Act (Actuar), Assert (Verificar)
+- Mockear dependencias externas (repositorios, servicios)
+- Testear reglas de negocio en tests de Domain
+- Testear orquestación en tests de Application
+- Testear comportamiento HTTP en tests de Adapter
 
-**Framework**: xUnit or NUnit (check existing test files)
+**Framework**: xUnit o NUnit (verificar archivos de test existentes)
 
-### Frontend Testing
+### Testing Frontend
 
-**Location**: `/home/user/fresiaflow/apps/fresiaflow-web/cypress/e2e/`
+**Ubicación**: `/home/user/fresiaflow/apps/fresiaflow-web/cypress/e2e/`
 
-**E2E Test Files**:
-- `navigation.cy.ts` - Page navigation
-- `invoices.cy.ts` - Invoice management
-- `dashboard.cy.ts` - Dashboard rendering
-- `accounting.cy.ts` - Accounting operations
-- `accounting-complete.cy.ts` - Full accounting workflows
-- `banking.cy.ts` - Banking features
-- `tasks.cy.ts` - Task management
-- `settings.cy.ts` - Settings
+**Archivos de Tests E2E**:
+- `navigation.cy.ts` - Navegación entre páginas
+- `invoices.cy.ts` - Gestión de facturas
+- `dashboard.cy.ts` - Renderizado de dashboard
+- `accounting.cy.ts` - Operaciones contables
+- `accounting-complete.cy.ts` - Flujos contables completos
+- `banking.cy.ts` - Funcionalidades bancarias
+- `tasks.cy.ts` - Gestión de tareas
+- `settings.cy.ts` - Configuración
 
-**Run Tests**:
+**Ejecutar Tests**:
 ```bash
-npm run e2e            # Interactive Cypress UI
-npm run e2e:headless   # Headless mode
-npm run e2e:electron   # Electron browser
+npm run e2e            # Interfaz interactiva de Cypress
+npm run e2e:headless   # Modo sin interfaz
+npm run e2e:electron   # Navegador Electron
 ```
 
 ---
 
-## Git Conventions
+## Convenciones de Git
 
-### Branch Strategy
+### Estrategia de Ramas
 
-**Current Branch**: `claude/add-claude-documentation-m6l3I`
+**Rama Actual**: `claude/add-claude-documentation-m6l3I`
 
-**Branch Naming**:
-- Feature branches: `claude/<descriptive-name>-<session-id>`
-- Must start with `claude/` and end with session ID for push permissions
+**Nomenclatura de Ramas**:
+- Ramas de funcionalidad: `claude/<nombre-descriptivo>-<id-sesion>`
+- Deben comenzar con `claude/` y terminar con el ID de sesión para permisos de push
 
-### Commit Messages
+### Mensajes de Commit
 
-**Style**: Clear, descriptive, action-oriented
+**Estilo**: Claros, descriptivos, orientados a la acción
 
-**Examples from History**:
+**Ejemplos del Historial**:
 ```
 ✅ Update architectural review agent documentation
 ✅ Actualizar .gitignore para excluir .angular/
@@ -458,34 +458,34 @@ npm run e2e:electron   # Electron browser
 ✅ Add Docker support for FresiaFlow: include Dockerfile and docker-compose.yml for API, web, and PostgreSQL services. Create .dockerignore files for both API and Angular frontend. Update README.Docker.md with setup instructions and service details.
 ```
 
-**Conventions**:
-- English or Spanish (both acceptable)
-- Present tense ("Add feature" not "Added feature")
-- Descriptive and concise
-- Breaking changes mentioned explicitly
-- Reference related components
+**Convenciones**:
+- Inglés o español (ambos aceptables)
+- Tiempo presente ("Add feature" no "Added feature")
+- Descriptivo y conciso
+- Cambios importantes mencionados explícitamente
+- Referencias a componentes relacionados
 
 ### .gitignore
 
-**Ignored**:
+**Ignorados**:
 - .NET: `bin/`, `obj/`, `*.dll`, `*.exe`, `*.pdb`
 - Node: `node_modules/`, `dist/`, `.angular/`
 - IDEs: `.vscode/`, `.idea/`, `*.swp`
-- Environment: `.env`, `appsettings.*.json` (except example files)
+- Entorno: `.env`, `appsettings.*.json` (excepto archivos de ejemplo)
 - Uploads: `uploads/`, `incoming-invoices/`, `processed/`, `*.pdf`
 - Cypress: `cypress/videos/`, `cypress/screenshots/`
 
-### Push Requirements
+### Requisitos de Push
 
-**CRITICAL**: Push with `-u` flag and correct branch name:
+**CRÍTICO**: Push con flag `-u` y nombre de rama correcto:
 
 ```bash
 git push -u origin claude/add-claude-documentation-m6l3I
 ```
 
-**If push fails (network errors)**: Retry up to 4 times with exponential backoff (2s, 4s, 8s, 16s).
+**Si el push falla (errores de red)**: Reintentar hasta 4 veces con backoff exponencial (2s, 4s, 8s, 16s).
 
-**For fetch/pull**: Fetch specific branches when possible:
+**Para fetch/pull**: Hacer fetch de ramas específicas cuando sea posible:
 ```bash
 git fetch origin claude/add-claude-documentation-m6l3I
 git pull origin claude/add-claude-documentation-m6l3I
@@ -493,79 +493,79 @@ git pull origin claude/add-claude-documentation-m6l3I
 
 ---
 
-## API Structure
+## Estructura de la API
 
-### Controllers
+### Controladores
 
-**Location**: `/home/user/fresiaflow/src/FresiaFlow.Adapters/Inbound/Api/Controllers/`
+**Ubicación**: `/home/user/fresiaflow/src/FresiaFlow.Adapters/Inbound/Api/Controllers/`
 
-**Key Controllers**:
+**Controladores Clave**:
 
 1. **InvoicesController** (`/api/invoices`)
-   - `GET /api/invoices` - List all (filters: year, quarter, supplier, paymentType)
-   - `GET /api/invoices/{id}` - Get by ID
-   - `POST /api/invoices/upload` - Upload PDF
-   - `PUT /api/invoices/{id}` - Update invoice
-   - `PATCH /api/invoices/{id}/supplier` - Update supplier
-   - `DELETE /api/invoices/{id}` - Delete
-   - `GET /api/invoices/{id}/download` - Download original file
-   - `GET /api/invoices/export` - Export to Excel
-   - `POST /api/invoices/chat` - Chat about invoices
+   - `GET /api/invoices` - Listar todas (filtros: year, quarter, supplier, paymentType)
+   - `GET /api/invoices/{id}` - Obtener por ID
+   - `POST /api/invoices/upload` - Subir PDF
+   - `PUT /api/invoices/{id}` - Actualizar factura
+   - `PATCH /api/invoices/{id}/supplier` - Actualizar proveedor
+   - `DELETE /api/invoices/{id}` - Eliminar
+   - `GET /api/invoices/{id}/download` - Descargar archivo original
+   - `GET /api/invoices/export` - Exportar a Excel
+   - `POST /api/invoices/chat` - Chat sobre facturas
 
 2. **AccountingController** (`/api/accounting`)
-   - `GET /api/accounting/entries` - Get entries
-   - `POST /api/accounting/entries` - Create entry
-   - `PUT /api/accounting/entries/{id}` - Update
-   - `POST /api/accounting/generate` - Generate from invoices
+   - `GET /api/accounting/entries` - Obtener asientos
+   - `POST /api/accounting/entries` - Crear asiento
+   - `PUT /api/accounting/entries/{id}` - Actualizar
+   - `POST /api/accounting/generate` - Generar desde facturas
 
 3. **BankingController** (`/api/banking`)
-   - Sync bank transactions
+   - Sincronizar transacciones bancarias
 
 4. **TasksController** (`/api/tasks`)
-   - CRUD for daily tasks
+   - CRUD para tareas diarias
 
 5. **DashboardController** (`/api/dashboard`)
-   - Dashboard metrics
+   - Métricas del dashboard
 
 6. **ChatController** (`/api/chat`)
-   - AI chat orchestration
+   - Orquestación de chat con IA
 
 7. **OneDriveSyncController** (`/api/onedrive`)
-   - OneDrive synchronization
+   - Sincronización con OneDrive
 
 8. **SettingsController** (`/api/settings`)
-   - System settings
+   - Configuración del sistema
 
-### SignalR Hub
+### Hub SignalR
 
 **Hub**: `SyncProgressHub`
-**Purpose**: Real-time progress notifications for:
-- OCR processing
-- OneDrive sync
-- Accounting generation
-- Long-running operations
+**Propósito**: Notificaciones de progreso en tiempo real para:
+- Procesamiento OCR
+- Sincronización OneDrive
+- Generación contable
+- Operaciones de larga duración
 
-**Usage**: Frontend subscribes to progress events.
+**Uso**: El frontend se suscribe a eventos de progreso.
 
 ### DTOs
 
-**Location**: `/home/user/fresiaflow/src/FresiaFlow.Adapters/Inbound/Api/Dtos/`
+**Ubicación**: `/home/user/fresiaflow/src/FresiaFlow.Adapters/Inbound/Api/Dtos/`
 
-**Pattern**: Separate request/response DTOs from domain entities.
+**Patrón**: DTOs de request/response separados de las entidades de dominio.
 
 ---
 
-## Domain Model
+## Modelo de Dominio
 
-### Core Entities
+### Entidades Principales
 
-**Location**: `/home/user/fresiaflow/src/FresiaFlow.Domain/`
+**Ubicación**: `/home/user/fresiaflow/src/FresiaFlow.Domain/`
 
 #### 1. InvoiceReceived (Facturas Recibidas)
 
-**File**: `InvoicesReceived/InvoiceReceived.cs`
+**Archivo**: `InvoicesReceived/InvoiceReceived.cs`
 
-**Key Properties**:
+**Propiedades Clave**:
 - `Id` (Guid)
 - `InvoiceNumber` (string)
 - `IssueDate` (DateTime)
@@ -573,157 +573,157 @@ git pull origin claude/add-claude-documentation-m6l3I
 - `SupplierName`, `SupplierTaxId`, `SupplierAddress`
 - `SubtotalAmount`, `TaxAmount`, `IrpfAmount`, `TotalAmount` (Money)
 - `PaymentType` (enum: Bank/Cash)
-- `Payments` (collection)
-- `Lines` (collection of InvoiceReceivedLine)
+- `Payments` (colección)
+- `Lines` (colección de InvoiceReceivedLine)
 - `Origin`, `OriginalFilePath`, `ProcessedFilePath`
 - `ExtractionConfidence` (double)
 
-**Business Rules**:
-- All invoices are accounted from receipt (no "pending" status)
-- IRPF (tax withholding) handling for professional services
-- IVA (VAT) validation
-- Temporal integrity (IssueDate ≤ ReceivedDate)
+**Reglas de Negocio**:
+- Todas las facturas se contabilizan desde la recepción (sin estado "pendiente")
+- Manejo de IRPF (retención fiscal) para servicios profesionales
+- Validación de IVA
+- Integridad temporal (IssueDate ≤ ReceivedDate)
 
 #### 2. AccountingEntry
 
-**File**: `Accounting/AccountingEntry.cs`
+**Archivo**: `Accounting/AccountingEntry.cs`
 
-**Purpose**: Journal entries with line items linked to invoices.
+**Propósito**: Asientos contables con líneas enlazadas a facturas.
 
-**Key Properties**:
+**Propiedades Clave**:
 - `Id`, `EntryNumber`, `EntryDate`
 - `Description`
-- `Lines` (collection of AccountingEntryLine with Debit/Credit)
-- `InvoiceReceivedId` (optional reference)
+- `Lines` (colección de AccountingEntryLine con Debe/Haber)
+- `InvoiceReceivedId` (referencia opcional)
 
 #### 3. BankTransaction
 
-**File**: `Banking/BankTransaction.cs`
+**Archivo**: `Banking/BankTransaction.cs`
 
-**Purpose**: Transactions from Open Banking APIs for reconciliation.
+**Propósito**: Transacciones de APIs de Open Banking para conciliación.
 
-**Key Properties**:
-- `Id`, `TransactionId` (external)
+**Propiedades Clave**:
+- `Id`, `TransactionId` (externo)
 - `BankAccountId`
 - `Date`, `Amount`, `Description`
 - `Merchant`, `Category`
 
 #### 4. Task
 
-**File**: `Tasks/Task.cs`
+**Archivo**: `Tasks/Task.cs`
 
-**Purpose**: Daily task management.
+**Propósito**: Gestión de tareas diarias.
 
-**Key Properties**:
+**Propiedades Clave**:
 - `Id`, `Title`, `Description`
 - `Status` (enum: Pending/InProgress/Completed)
 - `Priority`, `DueDate`
 
-#### 5. Money (Value Object)
+#### 5. Money (Objeto de Valor)
 
-**File**: `Shared/Money.cs`
+**Archivo**: `Shared/Money.cs`
 
-**Purpose**: Encapsulate currency and amount.
+**Propósito**: Encapsular moneda e importe.
 
-**Features**:
-- Decimal value + currency code
-- Operator overloads (addition, subtraction)
-- Immutable after creation
+**Características**:
+- Valor decimal + código de moneda
+- Sobrecarga de operadores (suma, resta)
+- Inmutable después de creación
 
-### Accounting Model
+### Modelo Contable
 
-**CRITICAL PRINCIPLE**: All invoices are accounted from receipt.
+**PRINCIPIO CRÍTICO**: Todas las facturas se contabilizan desde su recepción.
 
-- NO "pending" or "in process" status
-- Invoices enter the system as already contabilizadas
-- IRPF handling for tax withholding
-- IVA (VAT) breakdown by line item
+- NO hay estado "pendiente" o "en proceso"
+- Las facturas entran al sistema ya contabilizadas
+- Manejo de IRPF para retenciones fiscales
+- Desglose de IVA por línea de detalle
 
-**Spanish Tax Concepts**:
-- **IRPF**: Impuesto sobre la Renta de las Personas Físicas (income tax withholding)
-- **IVA**: Impuesto sobre el Valor Añadido (VAT)
-- **CIF/NIF**: Tax identification numbers (Código de Identificación Fiscal / Número de Identificación Fiscal)
+**Conceptos Fiscales Españoles**:
+- **IRPF**: Impuesto sobre la Renta de las Personas Físicas (retención de impuestos)
+- **IVA**: Impuesto sobre el Valor Añadido
+- **CIF/NIF**: Números de identificación fiscal (Código de Identificación Fiscal / Número de Identificación Fiscal)
 
 ---
 
-## AI Orchestration
+## Orquestación de IA
 
-### OpenAI Pipeline
+### Pipeline de OpenAI
 
-**Location**: `/home/user/fresiaflow/src/FresiaFlow.Adapters/Outbound/OpenAI/`
+**Ubicación**: `/home/user/fresiaflow/src/FresiaFlow.Adapters/Outbound/OpenAI/`
 
-**Multi-Stage Pipeline**:
+**Pipeline Multi-Etapa**:
 
 1. **OCR Base** (PdfPig)
-   - Extract text + layout (bounding boxes)
-   - Cache in `InvoiceProcessingSnapshot` table
-   - Reuse for multiple extraction attempts
+   - Extrae texto + layout (bounding boxes)
+   - Cachea en tabla `InvoiceProcessingSnapshot`
+   - Reutiliza para múltiples intentos de extracción
 
-2. **Document Classification** (Lightweight Model)
-   - Model: `gpt-4o-mini`
-   - Identifies: document type, language, supplier
-   - Fast and cheap
+2. **Clasificación de Documentos** (Modelo Ligero)
+   - Modelo: `gpt-4o-mini`
+   - Identifica: tipo de documento, idioma, proveedor
+   - Rápido y económico
 
-3. **Invoice Extraction** (Full IA)
-   - Model: `gpt-4o-mini` (fallback: `gpt-4o`)
-   - Sophisticated prompts in `appsettings.json` (>1000 lines)
-   - Spanish-specific:
-     - CIF/NIF normalization
-     - IRPF handling
-     - Date format conversion (DD/MM/YYYY)
-     - IVA breakdown
+3. **Extracción de Factura** (IA Completa)
+   - Modelo: `gpt-4o-mini` (fallback: `gpt-4o`)
+   - Prompts sofisticados en `appsettings.json` (>1000 líneas)
+   - Específico para español:
+     - Normalización CIF/NIF
+     - Manejo de IRPF
+     - Conversión de formato de fechas (DD/MM/YYYY)
+     - Desglose de IVA
 
-4. **Validation** (Deterministic)
-   - Business rules validate totals
-   - Check IVA calculations
-   - Temporal integrity
-   - If confidence < threshold → retry with expensive model
+4. **Validación** (Determinista)
+   - Las reglas de negocio validan totales
+   - Verifica cálculos de IVA
+   - Integridad temporal
+   - Si confianza < umbral → reintenta con modelo costoso
 
-5. **Human Audit**
-   - Low confidence invoices flagged for review
+5. **Auditoría Humana**
+   - Facturas de baja confianza marcadas para revisión
 
-### AI Orchestrator
+### Orquestador de IA
 
-**Class**: `FresiaFlowOrchestrator`
-**Location**: `FresiaFlow.Application/Services/`
+**Clase**: `FresiaFlowOrchestrator`
+**Ubicación**: `FresiaFlow.Application/Services/`
 
-**Responsibilities**:
-- Route user queries to appropriate tools
-- Call OpenAI API with structured outputs
-- Manage conversation context
-- Invoke domain use cases via tool calling
+**Responsabilidades**:
+- Enrutar consultas de usuario a herramientas apropiadas
+- Llamar a OpenAI API con salidas estructuradas
+- Gestionar contexto de conversación
+- Invocar casos de uso de dominio vía llamada a herramientas
 
-**Router**: `FresiaFlowRouter` - Determines which agent/tool to use.
+**Router**: `FresiaFlowRouter` - Determina qué agente/herramienta usar.
 
-**Tool Registry**: `ToolRegistry` - Maps tool names to use cases.
+**Tool Registry**: `ToolRegistry` - Mapea nombres de herramientas a casos de uso.
 
 ### Prompts
 
-**Location**: `appsettings.json` → `OpenAi:InvoiceExtractionPrompt`
+**Ubicación**: `appsettings.json` → `OpenAi:InvoiceExtractionPrompt`
 
-**Key Prompt Features**:
-- Detailed Spanish language instructions
-- IRPF extraction logic
-- IVA line-by-line breakdown
-- Supplier identification with CIF/NIF
-- Date conversion from Spanish format
-- Confidence scoring
+**Características Clave del Prompt**:
+- Instrucciones detalladas en español
+- Lógica de extracción de IRPF
+- Desglose línea por línea de IVA
+- Identificación de proveedor con CIF/NIF
+- Conversión de fechas desde formato español
+- Puntuación de confianza
 
 ### RAG (Retrieval-Augmented Generation)
 
-**Purpose**: Retrieve internal procedures/documents to augment AI responses.
+**Propósito**: Recuperar procedimientos/documentos internos para aumentar respuestas de IA.
 
-**Implementation**: Vector store adapter in `Adapters/Outbound/Rag/`
+**Implementación**: Adaptador de vector store en `Adapters/Outbound/Rag/`
 
 ---
 
-## Important Conventions
+## Convenciones Importantes
 
-### 1. Namespace Conventions
+### 1. Convenciones de Namespace
 
-**Root Namespace**: `FresiaFlow`
+**Namespace Raíz**: `FresiaFlow`
 
-**Structure**:
+**Estructura**:
 ```
 FresiaFlow.Domain
 FresiaFlow.Domain.Invoices
@@ -737,37 +737,37 @@ FresiaFlow.Infrastructure
 FresiaFlow.Api
 ```
 
-### 2. Naming Conventions
+### 2. Convenciones de Nomenclatura
 
 **Backend (C#)**:
-- PascalCase for classes, methods, properties
-- camelCase for parameters, local variables
-- Interfaces start with `I` (e.g., `IInvoiceRepository`)
-- Use cases end with `UseCase` (e.g., `UploadInvoiceUseCase`)
-- Ports clearly named (e.g., `IOpenAIClient`, `IBankProvider`)
+- PascalCase para clases, métodos, propiedades
+- camelCase para parámetros, variables locales
+- Interfaces comienzan con `I` (ej., `IInvoiceRepository`)
+- Casos de uso terminan con `UseCase` (ej., `UploadInvoiceUseCase`)
+- Puertos claramente nombrados (ej., `IOpenAIClient`, `IBankProvider`)
 
 **Frontend (TypeScript/Angular)**:
-- PascalCase for classes, interfaces, types
-- camelCase for methods, properties, variables
-- Kebab-case for file names (e.g., `invoice-list.component.ts`)
-- Facades end with `Facade` (e.g., `InvoiceFacade`)
-- Ports end with `Port` (e.g., `InvoiceApiPort`)
+- PascalCase para clases, interfaces, tipos
+- camelCase para métodos, propiedades, variables
+- Kebab-case para nombres de archivo (ej., `invoice-list.component.ts`)
+- Facades terminan con `Facade` (ej., `InvoiceFacade`)
+- Puertos terminan con `Port` (ej., `InvoiceApiPort`)
 
-### 3. File Organization
+### 3. Organización de Archivos
 
 **Backend**:
-- One class per file
-- File name matches class name
-- Related classes in same subdirectory
+- Una clase por archivo
+- Nombre de archivo coincide con nombre de clase
+- Clases relacionadas en el mismo subdirectorio
 
 **Frontend**:
-- Component = `.component.ts` + `.component.html` + `.component.css`
-- Services = `.service.ts`
-- Models = `.model.ts` (in `domain/`)
+- Componente = `.component.ts` + `.component.html` + `.component.css`
+- Servicios = `.service.ts`
+- Modelos = `.model.ts` (en `domain/`)
 
-### 4. Configuration
+### 4. Configuración
 
-**appsettings.json** structure:
+**Estructura de appsettings.json**:
 ```json
 {
   "ConnectionStrings": {
@@ -792,24 +792,24 @@ FresiaFlow.Api
 }
 ```
 
-**IMPORTANT**: Never commit secrets to git. Use `appsettings.Development.json` (gitignored) for local secrets.
+**IMPORTANTE**: Nunca hacer commit de secretos a git. Usar `appsettings.Development.json` (gitignoreado) para secretos locales.
 
-### 5. Error Handling
+### 5. Manejo de Errores
 
 **Backend**:
-- Use exceptions for exceptional cases
-- Return results/DTOs for expected outcomes
-- Log errors with context
-- Return appropriate HTTP status codes (400, 404, 500)
+- Usar excepciones para casos excepcionales
+- Retornar results/DTOs para resultados esperados
+- Loguear errores con contexto
+- Retornar códigos de estado HTTP apropiados (400, 404, 500)
 
 **Frontend**:
-- Use RxJS operators for error handling (`catchError`)
-- Display user-friendly messages
-- Log errors to console in development
+- Usar operadores RxJS para manejo de errores (`catchError`)
+- Mostrar mensajes amigables al usuario
+- Loguear errores en consola en desarrollo
 
 ### 6. Logging
 
-**Backend**: Use `ILogger<T>` from Microsoft.Extensions.Logging
+**Backend**: Usar `ILogger<T>` de Microsoft.Extensions.Logging
 
 ```csharp
 private readonly ILogger<InvoicesController> _logger;
@@ -818,18 +818,18 @@ _logger.LogInformation("Uploading invoice {FileName}", fileName);
 _logger.LogError(ex, "Error uploading invoice {FileName}", fileName);
 ```
 
-**Frontend**: Use `console.log`, `console.warn`, `console.error`
+**Frontend**: Usar `console.log`, `console.warn`, `console.error`
 
-### 7. Dependency Injection
+### 7. Inyección de Dependencias
 
-**Backend**: All dependencies injected via constructor in `DependencyInjection.cs`
+**Backend**: Todas las dependencias inyectadas vía constructor en `DependencyInjection.cs`
 
-**Registration Pattern**:
+**Patrón de Registro**:
 ```csharp
-// Repositories (Scoped)
+// Repositorios (Scoped)
 services.AddScoped<IInvoiceRepository, InvoiceRepository>();
 
-// Services (Scoped)
+// Servicios (Scoped)
 services.AddScoped<IUploadInvoiceUseCase, UploadInvoiceUseCase>();
 
 // Hosted Services (Singleton)
@@ -839,241 +839,241 @@ services.AddHostedService<FileSystemInvoiceWatcherService>();
 services.AddHttpClient<IOpenAIClient, OpenAIClient>();
 ```
 
-**Frontend**: Use Angular dependency injection (`@Injectable()`)
+**Frontend**: Usar inyección de dependencias de Angular (`@Injectable()`)
 
 ---
 
-## Anti-Patterns to Avoid
+## Anti-Patrones a Evitar
 
-### 1. Breaking Hexagonal Architecture
+### 1. Romper la Arquitectura Hexagonal
 
-❌ **DON'T**:
-- Import EF Core in Domain
-- Put business logic in Controllers
-- Reference infrastructure from Domain
-- Create circular dependencies
+❌ **NO HACER**:
+- Importar EF Core en Domain
+- Poner lógica de negocio en Controllers
+- Referenciar infraestructura desde Domain
+- Crear dependencias circulares
 
-✅ **DO**:
-- Keep Domain pure
-- Use ports for external dependencies
-- Delegate to use cases from Controllers
+✅ **HACER**:
+- Mantener Domain puro
+- Usar puertos para dependencias externas
+- Delegar a casos de uso desde Controllers
 
-### 2. Over-Engineering
+### 2. Sobre-Ingeniería
 
-❌ **DON'T**:
-- Create abstractions for single-use code
-- Add features not requested
-- Design for hypothetical future requirements
-- Create helpers/utilities for one-time operations
+❌ **NO HACER**:
+- Crear abstracciones para código de un solo uso
+- Añadir funcionalidades no solicitadas
+- Diseñar para requisitos futuros hipotéticos
+- Crear helpers/utilidades para operaciones únicas
 
-✅ **DO**:
-- Keep it simple
-- Add complexity only when needed
-- Refactor when patterns emerge (not before)
+✅ **HACER**:
+- Mantenerlo simple
+- Añadir complejidad solo cuando sea necesario
+- Refactorizar cuando emergen patrones (no antes)
 
-### 3. AI Deciding Business Rules
+### 3. IA Decidiendo Reglas de Negocio
 
-❌ **DON'T**:
-- Let OpenAI determine accounting rules
-- Trust AI output without validation
-- Use AI for calculations or critical decisions
+❌ **NO HACER**:
+- Dejar que OpenAI determine reglas contables
+- Confiar en salidas de IA sin validación
+- Usar IA para cálculos o decisiones críticas
 
-✅ **DO**:
-- Use AI for extraction and classification
-- Validate AI output with deterministic rules
-- Keep business logic in Domain/Application
+✅ **HACER**:
+- Usar IA para extracción y clasificación
+- Validar salidas de IA con reglas deterministas
+- Mantener lógica de negocio en Domain/Application
 
-### 4. Implicit Magic
+### 4. Magia Implícita
 
-❌ **DON'T**:
-- Use reflection for critical paths
-- Create "magic" automations without traceability
-- Hide important logic in attributes/decorators
+❌ **NO HACER**:
+- Usar reflexión para rutas críticas
+- Crear automatizaciones "mágicas" sin trazabilidad
+- Ocultar lógica importante en atributos/decoradores
 
-✅ **DO**:
-- Prefer explicit code
-- Make flows traceable
-- Document non-obvious behavior
+✅ **HACER**:
+- Preferir código explícito
+- Hacer flujos rastreables
+- Documentar comportamiento no obvio
 
-### 5. Poor Commit Hygiene
+### 5. Mala Higiene de Commits
 
-❌ **DON'T**:
-- Commit secrets or credentials
-- Push to wrong branch
-- Use vague commit messages ("fix", "update")
-- Commit generated files (bin/, dist/, node_modules/)
+❌ **NO HACER**:
+- Hacer commit de secretos o credenciales
+- Hacer push a rama incorrecta
+- Usar mensajes de commit vagos ("fix", "update")
+- Hacer commit de archivos generados (bin/, dist/, node_modules/)
 
-✅ **DO**:
-- Use descriptive commit messages
-- Verify branch before pushing
-- Review .gitignore regularly
-- Keep commits focused and atomic
+✅ **HACER**:
+- Usar mensajes de commit descriptivos
+- Verificar rama antes de hacer push
+- Revisar .gitignore regularmente
+- Mantener commits enfocados y atómicos
 
 ---
 
-## File Locations Reference
+## Referencia de Ubicaciones de Archivos
 
-### Backend Core Files
+### Archivos Backend Principales
 
-| Path | Purpose |
+| Ruta | Propósito |
+|------|-----------|
+| `/home/user/fresiaflow/FresiaFlow.sln` | Solución de Visual Studio |
+| `/home/user/fresiaflow/src/FresiaFlow.Api/Program.cs` | Punto de entrada |
+| `/home/user/fresiaflow/src/FresiaFlow.Api/appsettings.json` | Configuración |
+| `/home/user/fresiaflow/src/FresiaFlow.Infrastructure/DependencyInjection.cs` | Configuración DI |
+
+### Entidades de Dominio
+
+| Ruta | Entidad |
 |------|---------|
-| `/home/user/fresiaflow/FresiaFlow.sln` | Visual Studio solution |
-| `/home/user/fresiaflow/src/FresiaFlow.Api/Program.cs` | Entry point |
-| `/home/user/fresiaflow/src/FresiaFlow.Api/appsettings.json` | Configuration |
-| `/home/user/fresiaflow/src/FresiaFlow.Infrastructure/DependencyInjection.cs` | DI wiring |
+| `/home/user/fresiaflow/src/FresiaFlow.Domain/InvoicesReceived/InvoiceReceived.cs` | Modelo de factura |
+| `/home/user/fresiaflow/src/FresiaFlow.Domain/Accounting/AccountingEntry.cs` | Asiento contable |
+| `/home/user/fresiaflow/src/FresiaFlow.Domain/Banking/BankTransaction.cs` | Transacción bancaria |
+| `/home/user/fresiaflow/src/FresiaFlow.Domain/Tasks/Task.cs` | Modelo de tarea |
+| `/home/user/fresiaflow/src/FresiaFlow.Domain/Shared/Money.cs` | Objeto de valor Money |
 
-### Domain Entities
+### Casos de Uso
 
-| Path | Entity |
-|------|--------|
-| `/home/user/fresiaflow/src/FresiaFlow.Domain/InvoicesReceived/InvoiceReceived.cs` | Invoice model |
-| `/home/user/fresiaflow/src/FresiaFlow.Domain/Accounting/AccountingEntry.cs` | Accounting entry |
-| `/home/user/fresiaflow/src/FresiaFlow.Domain/Banking/BankTransaction.cs` | Bank transaction |
-| `/home/user/fresiaflow/src/FresiaFlow.Domain/Tasks/Task.cs` | Task model |
-| `/home/user/fresiaflow/src/FresiaFlow.Domain/Shared/Money.cs` | Money value object |
+| Ruta | Propósito |
+|------|-----------|
+| `/home/user/fresiaflow/src/FresiaFlow.Application/UseCases/Invoices/` | Casos de uso de facturas |
+| `/home/user/fresiaflow/src/FresiaFlow.Application/UseCases/Accounting/` | Casos de uso contables |
+| `/home/user/fresiaflow/src/FresiaFlow.Application/UseCases/Banking/` | Casos de uso bancarios |
+| `/home/user/fresiaflow/src/FresiaFlow.Application/UseCases/Tasks/` | Casos de uso de tareas |
 
-### Use Cases
+### Controladores
 
-| Path | Purpose |
-|------|---------|
-| `/home/user/fresiaflow/src/FresiaFlow.Application/UseCases/Invoices/` | Invoice use cases |
-| `/home/user/fresiaflow/src/FresiaFlow.Application/UseCases/Accounting/` | Accounting use cases |
-| `/home/user/fresiaflow/src/FresiaFlow.Application/UseCases/Banking/` | Banking use cases |
-| `/home/user/fresiaflow/src/FresiaFlow.Application/UseCases/Tasks/` | Task use cases |
+| Ruta | Propósito |
+|------|-----------|
+| `/home/user/fresiaflow/src/FresiaFlow.Adapters/Inbound/Api/Controllers/InvoicesController.cs` | API de facturas |
+| `/home/user/fresiaflow/src/FresiaFlow.Adapters/Inbound/Api/Controllers/AccountingController.cs` | API contable |
+| `/home/user/fresiaflow/src/FresiaFlow.Adapters/Inbound/Api/Controllers/BankingController.cs` | API bancaria |
+| `/home/user/fresiaflow/src/FresiaFlow.Adapters/Inbound/Api/Controllers/TasksController.cs` | API de tareas |
 
-### Controllers
+### Base de Datos
 
-| Path | Purpose |
-|------|---------|
-| `/home/user/fresiaflow/src/FresiaFlow.Adapters/Inbound/Api/Controllers/InvoicesController.cs` | Invoice API |
-| `/home/user/fresiaflow/src/FresiaFlow.Adapters/Inbound/Api/Controllers/AccountingController.cs` | Accounting API |
-| `/home/user/fresiaflow/src/FresiaFlow.Adapters/Inbound/Api/Controllers/BankingController.cs` | Banking API |
-| `/home/user/fresiaflow/src/FresiaFlow.Adapters/Inbound/Api/Controllers/TasksController.cs` | Tasks API |
-
-### Database
-
-| Path | Purpose |
-|------|---------|
-| `/home/user/fresiaflow/src/FresiaFlow.Adapters/Outbound/Persistence/FresiaFlowDbContext.cs` | EF Core DbContext |
-| `/home/user/fresiaflow/src/FresiaFlow.Adapters/Outbound/Persistence/Migrations/` | Database migrations |
-| `/home/user/fresiaflow/src/FresiaFlow.Adapters/Outbound/Persistence/Repositories/` | Repository implementations |
+| Ruta | Propósito |
+|------|-----------|
+| `/home/user/fresiaflow/src/FresiaFlow.Adapters/Outbound/Persistence/FresiaFlowDbContext.cs` | DbContext de EF Core |
+| `/home/user/fresiaflow/src/FresiaFlow.Adapters/Outbound/Persistence/Migrations/` | Migraciones de BD |
+| `/home/user/fresiaflow/src/FresiaFlow.Adapters/Outbound/Persistence/Repositories/` | Implementaciones de repositorios |
 
 ### Frontend
 
-| Path | Purpose |
-|------|---------|
-| `/home/user/fresiaflow/apps/fresiaflow-web/domain/` | TypeScript models |
-| `/home/user/fresiaflow/apps/fresiaflow-web/ports/` | Port interfaces |
+| Ruta | Propósito |
+|------|-----------|
+| `/home/user/fresiaflow/apps/fresiaflow-web/domain/` | Modelos TypeScript |
+| `/home/user/fresiaflow/apps/fresiaflow-web/ports/` | Interfaces de puertos |
 | `/home/user/fresiaflow/apps/fresiaflow-web/application/` | Facades |
-| `/home/user/fresiaflow/apps/fresiaflow-web/infrastructure/api/` | HTTP adapters |
-| `/home/user/fresiaflow/apps/fresiaflow-web/ui/` | Angular components |
+| `/home/user/fresiaflow/apps/fresiaflow-web/infrastructure/api/` | Adaptadores HTTP |
+| `/home/user/fresiaflow/apps/fresiaflow-web/ui/` | Componentes Angular |
 
 ### Tests
 
-| Path | Purpose |
-|------|---------|
-| `/home/user/fresiaflow/src/FresiaFlow.Tests/Domain/` | Domain tests |
-| `/home/user/fresiaflow/src/FresiaFlow.Tests/Application/` | Use case tests |
-| `/home/user/fresiaflow/src/FresiaFlow.Tests/Adapters/` | Adapter tests |
-| `/home/user/fresiaflow/apps/fresiaflow-web/cypress/e2e/` | E2E tests |
+| Ruta | Propósito |
+|------|-----------|
+| `/home/user/fresiaflow/src/FresiaFlow.Tests/Domain/` | Tests de dominio |
+| `/home/user/fresiaflow/src/FresiaFlow.Tests/Application/` | Tests de casos de uso |
+| `/home/user/fresiaflow/src/FresiaFlow.Tests/Adapters/` | Tests de adaptadores |
+| `/home/user/fresiaflow/apps/fresiaflow-web/cypress/e2e/` | Tests E2E |
 
-### Documentation
+### Documentación
 
-| Path | Purpose |
-|------|---------|
-| `/home/user/fresiaflow/docs/01-usuarios/` | User guides |
-| `/home/user/fresiaflow/docs/02-setup/` | Setup guides |
-| `/home/user/fresiaflow/docs/03-api/` | API documentation |
-| `/home/user/fresiaflow/docs/04-funcionalidades/` | Feature documentation |
-| `/home/user/fresiaflow/docs/05-desarrollo/` | Developer guides |
-| `/home/user/fresiaflow/docs/06-agentes/` | AI agent documentation |
+| Ruta | Propósito |
+|------|-----------|
+| `/home/user/fresiaflow/docs/01-usuarios/` | Guías de usuario |
+| `/home/user/fresiaflow/docs/02-setup/` | Guías de configuración |
+| `/home/user/fresiaflow/docs/03-api/` | Documentación de API |
+| `/home/user/fresiaflow/docs/04-funcionalidades/` | Documentación de funcionalidades |
+| `/home/user/fresiaflow/docs/05-desarrollo/` | Guías de desarrollo |
+| `/home/user/fresiaflow/docs/06-agentes/` | Documentación de agentes IA |
 
-### Configuration
+### Configuración
 
-| Path | Purpose |
-|------|---------|
-| `/home/user/fresiaflow/.cursor/rules.md` | Agent routing rules |
-| `/home/user/fresiaflow/.cursor/prompts.md` | Agent prompts |
-| `/home/user/fresiaflow/docker-compose.yml` | Docker orchestration |
-| `/home/user/fresiaflow/apps/fresiaflow-web/proxy.conf.json` | Frontend proxy config |
-| `/home/user/fresiaflow/apps/fresiaflow-web/angular.json` | Angular configuration |
+| Ruta | Propósito |
+|------|-----------|
+| `/home/user/fresiaflow/.cursor/rules.md` | Reglas de enrutamiento de agentes |
+| `/home/user/fresiaflow/.cursor/prompts.md` | Prompts de agentes |
+| `/home/user/fresiaflow/docker-compose.yml` | Orquestación Docker |
+| `/home/user/fresiaflow/apps/fresiaflow-web/proxy.conf.json` | Configuración proxy frontend |
+| `/home/user/fresiaflow/apps/fresiaflow-web/angular.json` | Configuración Angular |
 
 ---
 
-## Quick Command Reference
+## Referencia Rápida de Comandos
 
 ### Backend
 
 ```bash
-# Run API
+# Ejecutar API
 cd /home/user/fresiaflow/src/FresiaFlow.Api
 dotnet run
 
-# Run tests
+# Ejecutar tests
 cd /home/user/fresiaflow/src/FresiaFlow.Tests
 dotnet test
 
-# Create migration
-dotnet ef migrations add MigrationName \
+# Crear migración
+dotnet ef migrations add NombreMigracion \
   --project src/FresiaFlow.Adapters \
   --startup-project src/FresiaFlow.Api
 
-# Apply migration
+# Aplicar migración
 dotnet ef database update \
   --project src/FresiaFlow.Adapters \
   --startup-project src/FresiaFlow.Api
 
-# Build solution
+# Build de la solución
 dotnet build
 
-# Restore packages
+# Restaurar paquetes
 dotnet restore
 ```
 
 ### Frontend
 
 ```bash
-# Install dependencies
+# Instalar dependencias
 cd /home/user/fresiaflow/apps/fresiaflow-web
 npm install
 
-# Development server
+# Servidor de desarrollo
 npm start  # http://localhost:4200
 
-# Production build
+# Build de producción
 npm run build
 
-# E2E tests
-npm run e2e            # Interactive
-npm run e2e:headless   # Headless
-npm run e2e:electron   # Electron browser
+# Tests E2E
+npm run e2e            # Interactivo
+npm run e2e:headless   # Sin interfaz
+npm run e2e:electron   # Navegador Electron
 
-# Unit tests
+# Tests unitarios
 npm run test
 ```
 
 ### Docker
 
 ```bash
-# Start all services
+# Iniciar todos los servicios
 docker-compose up -d
 
-# View logs
+# Ver logs
 docker-compose logs -f
 docker-compose logs -f api
 docker-compose logs -f web
 docker-compose logs -f postgres
 
-# Rebuild and start
+# Reconstruir e iniciar
 docker-compose up -d --build
 
-# Stop services
+# Detener servicios
 docker-compose down
 
-# Stop and remove volumes (DELETE DATABASE)
+# Detener y eliminar volúmenes (BORRA LA BASE DE DATOS)
 docker-compose down -v
 
-# Access container
+# Acceder al contenedor
 docker-compose exec api sh
 docker-compose exec postgres psql -U postgres -d fresiaflow
 ```
@@ -1081,35 +1081,35 @@ docker-compose exec postgres psql -U postgres -d fresiaflow
 ### Git
 
 ```bash
-# Check status
+# Verificar estado
 git status
 
-# Stage changes
+# Preparar cambios
 git add .
 
-# Commit
-git commit -m "Descriptive message"
+# Hacer commit
+git commit -m "Mensaje descriptivo"
 
-# Push to feature branch
+# Push a rama de funcionalidad
 git push -u origin claude/add-claude-documentation-m6l3I
 
-# Fetch specific branch
+# Fetch de rama específica
 git fetch origin claude/add-claude-documentation-m6l3I
 
-# Pull specific branch
+# Pull de rama específica
 git pull origin claude/add-claude-documentation-m6l3I
 ```
 
-### Database
+### Base de Datos
 
 ```bash
-# Connect to PostgreSQL (local)
+# Conectar a PostgreSQL (local)
 psql -U postgres -d fresiaflow -h localhost -p 5432
 
-# Connect to PostgreSQL (Docker)
+# Conectar a PostgreSQL (Docker)
 docker-compose exec postgres psql -U postgres -d fresiaflow
 
-# Common queries
+# Consultas comunes
 SELECT * FROM "InvoiceReceived" LIMIT 10;
 SELECT * FROM "AccountingEntry" LIMIT 10;
 SELECT * FROM "__EFMigrationsHistory";
@@ -1117,64 +1117,64 @@ SELECT * FROM "__EFMigrationsHistory";
 
 ---
 
-## Agent System (Cursor IDE)
+## Sistema de Agentes (Cursor IDE)
 
-FresiaFlow uses a **Router of Agents** pattern for AI-assisted development. These agents are specialized personas for different development tasks.
+FresiaFlow usa un patrón de **Router de Agentes** para desarrollo asistido por IA. Estos agentes son personas especializadas para diferentes tareas de desarrollo.
 
-**Location**: `/home/user/fresiaflow/docs/06-agentes/`
+**Ubicación**: `/home/user/fresiaflow/docs/06-agentes/`
 
-**Available Agents**:
+**Agentes Disponibles**:
 
-| Agent | Role | When to Use |
-|-------|------|-------------|
-| **ARQ** | Hexagonal Architect | Architecture, layers, dependencies, structure |
-| **DOM** | Domain Expert | Entities, invoices, taxes, business rules |
-| **INT** | Integration Engineer | External APIs, banking, OCR, resilience |
-| **IA** | AI Specialist | OpenAI, prompts, PDFs, RAG, extraction |
-| **REV** | Code Reviewer | Code review, improvements, quality |
-| **COG** | Cognitive Optimizer | Mental blocks, clarity, step breakdown |
-| **PO** | Product Owner | Priorities, MVP, business value |
-| **DOC** | Documentation Specialist | XML comments, architecture docs, API docs |
-| **AYU** | User Help Generator | User guides, FAQs, help content |
-| **TEST** | Testing Expert | Test generation, execution, coverage |
+| Agente | Rol | Cuándo Usar |
+|--------|-----|-------------|
+| **ARQ** | Arquitecto Hexagonal | Arquitectura, capas, dependencias, estructura |
+| **DOM** | Experto en Dominio | Entidades, facturas, impuestos, reglas de negocio |
+| **INT** | Ingeniero de Integración | APIs externas, banking, OCR, resiliencia |
+| **IA** | Especialista en IA | OpenAI, prompts, PDFs, RAG, extracción |
+| **REV** | Revisor de Código | Revisión de código, mejoras, calidad |
+| **COG** | Optimizador Cognitivo | Bloqueos mentales, claridad, desglose de pasos |
+| **PO** | Product Owner | Prioridades, MVP, valor de negocio |
+| **DOC** | Especialista en Documentación | Comentarios XML, docs de arquitectura, docs de API |
+| **AYU** | Generador de Ayuda | Guías de usuario, FAQs, contenido de ayuda |
+| **TEST** | Experto en Testing | Generación de tests, ejecución, cobertura |
 
-**Activation**: See `.cursor/rules.md` and `.cursor/prompts.md`
+**Activación**: Ver `.cursor/rules.md` y `.cursor/prompts.md`
 
-**Usage**: When working with Cursor IDE, the router automatically selects the appropriate agent based on the task. Each agent has specific expertise and follows strict rules for their domain.
-
----
-
-## Summary of Critical Rules
-
-1. **NEVER** break hexagonal architecture (Domain must be pure)
-2. **NEVER** put business logic in Controllers or Components
-3. **ALWAYS** use ports for external dependencies
-4. **ALWAYS** validate AI output with deterministic rules
-5. **NEVER** commit secrets or credentials
-6. **ALWAYS** push to correct branch with `-u` flag
-7. **AVOID** over-engineering and premature abstractions
-8. **PREFER** simplicity and clarity over cleverness
-9. **TEST** business rules in Domain, orchestration in Application
-10. **DOCUMENT** non-obvious decisions and complex logic
+**Uso**: Al trabajar con Cursor IDE, el router selecciona automáticamente el agente apropiado según la tarea. Cada agente tiene experiencia específica y sigue reglas estrictas para su dominio.
 
 ---
 
-## Getting Help
+## Resumen de Reglas Críticas
 
-- **Documentation**: `/home/user/fresiaflow/docs/`
-- **Agent Guides**: `/home/user/fresiaflow/docs/06-agentes/`
+1. **NUNCA** romper la arquitectura hexagonal (Domain debe ser puro)
+2. **NUNCA** poner lógica de negocio en Controllers o Components
+3. **SIEMPRE** usar puertos para dependencias externas
+4. **SIEMPRE** validar salidas de IA con reglas deterministas
+5. **NUNCA** hacer commit de secretos o credenciales
+6. **SIEMPRE** hacer push a la rama correcta con flag `-u`
+7. **EVITAR** sobre-ingeniería y abstracciones prematuras
+8. **PREFERIR** simplicidad y claridad sobre ingeniosidad
+9. **TESTEAR** reglas de negocio en Domain, orquestación en Application
+10. **DOCUMENTAR** decisiones no obvias y lógica compleja
+
+---
+
+## Obtener Ayuda
+
+- **Documentación**: `/home/user/fresiaflow/docs/`
+- **Guías de Agentes**: `/home/user/fresiaflow/docs/06-agentes/`
 - **README**: `/home/user/fresiaflow/README.md`
-- **Docker Guide**: `/home/user/fresiaflow/README.Docker.md`
-- **Swagger API**: http://localhost:5000/swagger (when running)
+- **Guía Docker**: `/home/user/fresiaflow/README.Docker.md`
+- **API Swagger**: http://localhost:5000/swagger (cuando está ejecutándose)
 
 ---
 
-**Version**: 1.0
-**Last Updated**: 2026-01-22
-**Maintained By**: FresiaFlow Development Team
+**Versión**: 1.0
+**Última Actualización**: 2026-01-22
+**Mantenido Por**: Equipo de Desarrollo FresiaFlow
 
-This document should be updated whenever:
-- Architecture patterns change
-- New major features are added
-- Development workflows are modified
-- New conventions are established
+Este documento debe actualizarse cuando:
+- Los patrones de arquitectura cambien
+- Se añadan nuevas funcionalidades importantes
+- Los flujos de trabajo de desarrollo se modifiquen
+- Se establezcan nuevas convenciones
