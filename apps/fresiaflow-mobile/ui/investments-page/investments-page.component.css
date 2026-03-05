@@ -1,0 +1,138 @@
+.investments-mobile {
+  padding: 1rem;
+}
+
+.page-header h1 {
+  font-size: 1.5rem;
+  font-weight: 700;
+  margin: 0 0 1rem 0;
+}
+
+.card {
+  background: white;
+  border-radius: 16px;
+  padding: 1.25rem;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  margin-bottom: 1rem;
+}
+
+.card h2 {
+  margin: 0 0 0.75rem 0;
+  font-size: 1rem;
+  color: #6b7280;
+}
+
+.portfolio-value {
+  display: flex;
+  flex-direction: column;
+}
+
+.portfolio-value .label {
+  font-size: 0.75rem;
+  color: #9ca3af;
+}
+
+.portfolio-value .value {
+  font-size: 1.75rem;
+  font-weight: 700;
+}
+
+.portfolio-return {
+  font-size: 1.1rem;
+  font-weight: 600;
+  margin-top: 0.25rem;
+}
+
+.positive { color: #10b981; }
+.negative { color: #ef4444; }
+
+.quick-actions {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
+}
+
+.action-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 1rem;
+  background: white;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  font-size: 0.8rem;
+  color: #374151;
+  cursor: pointer;
+}
+
+.action-btn i {
+  font-size: 1.25rem;
+  color: #6366f1;
+}
+
+.section {
+  margin-bottom: 1.5rem;
+}
+
+.section h2 {
+  font-size: 1.1rem;
+  font-weight: 600;
+  margin: 0 0 0.75rem 0;
+}
+
+.empty {
+  text-align: center;
+  color: #9ca3af;
+  padding: 1rem;
+}
+
+.rec-card {
+  background: white;
+  border-radius: 12px;
+  padding: 1rem;
+  margin-bottom: 0.5rem;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+}
+
+.rec-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.5rem;
+}
+
+.rec-action {
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.2rem 0.5rem;
+  border-radius: 6px;
+  background: #dcfce7;
+  color: #166534;
+}
+
+.rec-body {
+  font-size: 0.85rem;
+  color: #6b7280;
+  line-height: 1.4;
+}
+
+.empty-state {
+  text-align: center;
+  padding: 3rem 1rem;
+}
+
+.empty-state i {
+  font-size: 3rem;
+  color: #6366f1;
+  opacity: 0.4;
+}
+
+.empty-state h2 {
+  margin: 1rem 0 0.5rem 0;
+}
+
+.empty-state p {
+  color: #9ca3af;
+}

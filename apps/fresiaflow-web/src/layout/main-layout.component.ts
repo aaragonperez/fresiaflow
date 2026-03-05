@@ -77,6 +77,10 @@ import { filter } from 'rxjs/operators';
                 <i class="pi pi-wallet"></i>
                 <span *ngIf="sidebarVisible">Bancos</span>
               </a>
+              <a routerLink="/investments" routerLinkActive="active" class="menu-item">
+                <i class="pi pi-chart-line"></i>
+                <span *ngIf="sidebarVisible">Inversiones IA</span>
+              </a>
               <a routerLink="/accounting" routerLinkActive="active" class="menu-item">
                 <i class="pi pi-calculator"></i>
                 <span *ngIf="sidebarVisible">Contabilidad</span>

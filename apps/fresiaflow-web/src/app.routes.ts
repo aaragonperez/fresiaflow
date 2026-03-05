@@ -6,12 +6,14 @@ import { SettingsPageComponent } from '../ui/pages/settings-page/settings-page.c
 import { DashboardPageComponent } from '../ui/pages/dashboard-page/dashboard-page.component';
 import { AccountingPageComponent } from '../ui/pages/accounting-page/accounting-page.component';
 import { BankingPageComponent } from '../ui/pages/banking-page/banking-page.component';
+import { InvestmentsPageComponent } from '../ui/pages/investments-page/investments-page.component';
 
 export const routes: Routes = [
   { path: 'dashboard', component: DashboardPageComponent },
   { path: 'import', component: ImportPageComponent },
   { path: 'invoices', component: InvoicesPageComponent },
   { path: 'banking', component: BankingPageComponent },
+  { path: 'investments', component: InvestmentsPageComponent },
   { path: 'accounting', component: AccountingPageComponent },
   { path: 'tasks', component: TasksPageComponent },
   { path: 'settings/companies', component: SettingsPageComponent },

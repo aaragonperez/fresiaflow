@@ -1,0 +1,55 @@
+<div class="investments-mobile">
+  <div class="page-header">
+    <h1>Inversiones IA</h1>
+  </div>
+
+  <!-- Portfolio Summary -->
+  <div class="card" *ngIf="portfolio">
+    <h2>Mi Portfolio</h2>
+    <div class="portfolio-value">
+      <span class="label">Valor Actual</span>
+      <span class="value">{{ portfolio?.currentValue | number:'1.2-2' }} &euro;</span>
+    </div>
+    <div class="portfolio-return" [class.positive]="portfolio?.totalReturn >= 0" [class.negative]="portfolio?.totalReturn < 0">
+      {{ portfolio?.totalReturnPercent | number:'1.2-2' }}%
+    </div>
+  </div>
+
+  <!-- Quick Actions -->
+  <div class="quick-actions">
+    <button class="action-btn">
+      <i class="pi pi-bolt"></i>
+      <span>Analizar</span>
+    </button>
+    <button class="action-btn">
+      <i class="pi pi-eye"></i>
+      <span>Watchlist</span>
+    </button>
+    <button class="action-btn">
+      <i class="pi pi-globe"></i>
+      <span>Mercado</span>
+    </button>
+  </div>
+
+  <!-- Recommendations -->
+  <div class="section">
+    <h2>Recomendaciones IA</h2>
+    <div *ngIf="recommendations.length === 0" class="empty">
+      <p>Analiza un activo para obtener recomendaciones inteligentes.</p>
+    </div>
+    <div *ngFor="let rec of recommendations" class="rec-card">
+      <div class="rec-header">
+        <strong>{{ rec.symbol }}</strong>
+        <span class="rec-action">{{ rec.action }}</span>
+      </div>
+      <div class="rec-body">{{ rec.rationale }}</div>
+    </div>
+  </div>
+
+  <!-- Coming Soon -->
+  <div *ngIf="!portfolio" class="empty-state">
+    <i class="pi pi-chart-line"></i>
+    <h2>Asesor de Inversiones IA</h2>
+    <p>Pr&oacute;ximamente podr&aacute;s gestionar tu portfolio y recibir recomendaciones inteligentes desde tu m&oacute;vil.</p>
+  </div>
+</div>

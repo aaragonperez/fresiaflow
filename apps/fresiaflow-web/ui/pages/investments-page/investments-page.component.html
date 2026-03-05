@@ -1,0 +1,297 @@
+<div class="investments-page">
+  <div class="page-header">
+    <div class="header-content">
+      <h1><i class="pi pi-chart-line"></i> Asesor de Inversiones IA</h1>
+      <p class="subtitle">Recomendaciones inteligentes basadas en datos de mercado, an&aacute;lisis t&eacute;cnico y sentimiento</p>
+    </div>
+    <div class="header-actions">
+      <button pButton label="Analizar Activo" icon="pi pi-bolt" class="p-button-warning" (click)="showGenerateRec = true"></button>
+      <button pButton label="Nueva Watchlist" icon="pi pi-eye" class="p-button-outlined" (click)="showCreateWatchlist = true"></button>
+    </div>
+  </div>
+
+  <!-- Loading -->
+  <div *ngIf="facade.dashboardLoading()" class="loading-container">
+    <p-progressSpinner></p-progressSpinner>
+    <p>Cargando datos de inversiones...</p>
+  </div>
+
+  <!-- Main Content -->
+  <div *ngIf="!facade.dashboardLoading()">
+
+    <!-- Market Overview -->
+    <div class="section" *ngIf="facade.marketOverview()">
+      <h2><i class="pi pi-globe"></i> Resumen de Mercado</h2>
+      <div class="indices-grid">
+        <div class="index-card" *ngFor="let index of facade.marketOverview()!.indices">
+          <div class="index-name">{{ index.name }}</div>
+          <div class="index-price">{{ index.price | number:'1.2-2' }}</div>
+          <div class="index-change" [class.positive]="index.changePercent >= 0" [class.negative]="index.changePercent < 0">
+            <i [class]="index.changePercent >= 0 ? 'pi pi-arrow-up' : 'pi pi-arrow-down'"></i>
+            {{ index.changePercent | number:'1.2-2' }}%
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Portfolio Section -->
+    <div class="section">
+      <div class="section-header">
+        <h2><i class="pi pi-briefcase"></i> Mi Portfolio</h2>
+        <div class="section-actions" *ngIf="facade.hasPortfolio()">
+          <button pButton label="A&ntilde;adir Posici&oacute;n" icon="pi pi-plus" class="p-button-sm" (click)="showAddPosition = true"></button>
+          <button pButton label="Analizar con IA" icon="pi pi-bolt" class="p-button-sm p-button-warning"
+                  [loading]="facade.analyzingPortfolio()" (click)="analyzePortfolio()"></button>
+        </div>
+      </div>
+
+      <!-- No portfolio -->
+      <div *ngIf="!facade.hasPortfolio()" class="empty-state">
+        <i class="pi pi-briefcase"></i>
+        <h3>A&uacute;n no tienes un portfolio</h3>
+        <p>Crea tu primer portfolio para comenzar a gestionar tus inversiones con IA.</p>
+        <button pButton label="Crear Portfolio" icon="pi pi-plus" (click)="showCreatePortfolio = true"></button>
+      </div>
+
+      <!-- Portfolio Summary -->
+      <div *ngIf="facade.portfolio() as portfolio" class="portfolio-summary">
+        <div class="portfolio-stats">
+          <div class="stat-card">
+            <span class="stat-label">Capital Invertido</span>
+            <span class="stat-value">{{ portfolio.totalInvested | number:'1.2-2' }} &euro;</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Valor Actual</span>
+            <span class="stat-value">{{ portfolio.currentValue | number:'1.2-2' }} &euro;</span>
+          </div>
+          <div class="stat-card" [class.positive]="portfolio.totalReturn >= 0" [class.negative]="portfolio.totalReturn < 0">
+            <span class="stat-label">Rentabilidad</span>
+            <span class="stat-value">{{ portfolio.totalReturn | number:'1.2-2' }} &euro; ({{ portfolio.totalReturnPercent | number:'1.2-2' }}%)</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Perfil de Riesgo</span>
+            <span class="stat-value">{{ getRiskLabel(portfolio.riskProfile) }}</span>
+          </div>
+        </div>
+
+        <!-- Positions Table -->
+        <p-table *ngIf="portfolio.positions.length > 0" [value]="portfolio.positions" [responsive]="true" styleClass="p-datatable-sm">
+          <ng-template pTemplate="header">
+            <tr>
+              <th>S&iacute;mbolo</th>
+              <th>Nombre</th>
+              <th>Tipo</th>
+              <th>Cantidad</th>
+              <th>Precio Compra</th>
+              <th>Precio Actual</th>
+              <th>Rentabilidad</th>
+              <th>Asignaci&oacute;n</th>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="body" let-pos>
+            <tr>
+              <td><strong>{{ pos.symbol }}</strong></td>
+              <td>{{ pos.name }}</td>
+              <td><p-tag [value]="pos.assetType" [severity]="'info'"></p-tag></td>
+              <td>{{ pos.quantity | number:'1.0-4' }}</td>
+              <td>{{ pos.buyPrice | number:'1.2-4' }} &euro;</td>
+              <td>{{ pos.currentPrice | number:'1.2-4' }} &euro;</td>
+              <td [class.positive]="pos.returnPercent >= 0" [class.negative]="pos.returnPercent < 0">
+                {{ pos.returnPercent | number:'1.2-2' }}%
+              </td>
+              <td>{{ pos.allocationPercent | number:'1.1-1' }}%</td>
+            </tr>
+          </ng-template>
+        </p-table>
+      </div>
+
+      <!-- Portfolio Analysis Result -->
+      <div *ngIf="facade.portfolioAnalysis() as analysis" class="analysis-card">
+        <h3><i class="pi pi-chart-bar"></i> An&aacute;lisis IA del Portfolio</h3>
+        <div class="analysis-grid">
+          <div class="analysis-item">
+            <strong>Riesgo:</strong> {{ analysis.riskAssessment }}
+          </div>
+          <div class="analysis-item">
+            <strong>Diversificaci&oacute;n:</strong> {{ analysis.diversificationScore }}
+          </div>
+        </div>
+        <p class="analysis-summary">{{ analysis.summary }}</p>
+        <div *ngIf="analysis.suggestedActions.length > 0" class="suggested-actions">
+          <h4>Acciones Sugeridas:</h4>
+          <div *ngFor="let action of analysis.suggestedActions" class="action-item">
+            <strong>{{ action.symbol }}</strong> - {{ action.action }}
+            <span *ngIf="action.suggestedAllocation"> ({{ action.suggestedAllocation | number:'1.0-1' }}%)</span>
+            <p>{{ action.reason }}</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- AI Recommendations -->
+    <div class="section">
+      <div class="section-header">
+        <h2><i class="pi pi-bolt"></i> Recomendaciones IA</h2>
+        <button pButton label="Nueva Recomendaci&oacute;n" icon="pi pi-plus" class="p-button-sm p-button-warning" (click)="showGenerateRec = true"></button>
+      </div>
+
+      <div *ngIf="facade.activeRecommendations().length === 0" class="empty-state small">
+        <p>A&uacute;n no hay recomendaciones. Analiza un activo para obtener sugerencias de inversi&oacute;n.</p>
+      </div>
+
+      <div class="recommendations-grid">
+        <div *ngFor="let rec of facade.activeRecommendations()" class="recommendation-card">
+          <div class="rec-header">
+            <div class="rec-symbol">{{ rec.symbol }}</div>
+            <p-tag [value]="getActionLabel(rec.action)" [severity]="getActionSeverity(rec.action)"></p-tag>
+          </div>
+          <div class="rec-name">{{ rec.assetName }}</div>
+          <div class="rec-price">{{ rec.currentPrice | number:'1.2-4' }} &euro;</div>
+          <div class="rec-details">
+            <div class="rec-detail">
+              <span class="label">Confianza:</span>
+              <span class="value">{{ rec.confidenceScore * 100 | number:'1.0-0' }}%</span>
+            </div>
+            <div class="rec-detail" *ngIf="rec.targetPrice">
+              <span class="label">Objetivo:</span>
+              <span class="value">{{ rec.targetPrice | number:'1.2-4' }} &euro;</span>
+            </div>
+            <div class="rec-detail" *ngIf="rec.stopLoss">
+              <span class="label">Stop Loss:</span>
+              <span class="value">{{ rec.stopLoss | number:'1.2-4' }} &euro;</span>
+            </div>
+            <div class="rec-detail">
+              <span class="label">Sentimiento:</span>
+              <i [class]="getSentimentIcon(rec.sentiment)"></i>
+            </div>
+            <div class="rec-detail">
+              <span class="label">Horizonte:</span>
+              <span class="value">{{ rec.timeHorizon }}</span>
+            </div>
+          </div>
+          <div class="rec-rationale">{{ rec.rationale }}</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Watchlists -->
+    <div class="section">
+      <div class="section-header">
+        <h2><i class="pi pi-eye"></i> Mis Watchlists</h2>
+        <button pButton label="Nueva Watchlist" icon="pi pi-plus" class="p-button-sm p-button-outlined" (click)="showCreateWatchlist = true"></button>
+      </div>
+
+      <div *ngIf="facade.watchlists().length === 0" class="empty-state small">
+        <p>Crea una watchlist para seguir los activos que te interesan.</p>
+      </div>
+
+      <div class="watchlists-grid">
+        <div *ngFor="let wl of facade.watchlists()" class="watchlist-card">
+          <div class="wl-header">
+            <h3>{{ wl.name }}</h3>
+            <span class="item-count">{{ wl.itemCount }} activos</span>
+          </div>
+          <div *ngFor="let item of wl.items" class="wl-item">
+            <div class="wl-item-info">
+              <strong>{{ item.symbol }}</strong>
+              <span>{{ item.name }}</span>
+            </div>
+            <div class="wl-item-price">
+              <span>{{ item.currentPrice | number:'1.2-4' }}</span>
+              <span [class.positive]="item.changePercent >= 0" [class.negative]="item.changePercent < 0">
+                {{ item.changePercent | number:'1.2-2' }}%
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- News -->
+    <div class="section" *ngIf="facade.marketOverview()?.latestNews?.length">
+      <h2><i class="pi pi-megaphone"></i> Noticias del Mercado</h2>
+      <div class="news-grid">
+        <div *ngFor="let news of facade.marketOverview()!.latestNews" class="news-card">
+          <div class="news-source">{{ news.source }} &middot; {{ news.publishedAt | date:'short' }}</div>
+          <div class="news-title">{{ news.title }}</div>
+          <div class="news-summary">{{ news.summary }}</div>
+          <p-tag [value]="news.sentiment" [severity]="news.sentiment === 'Bullish' ? 'success' : news.sentiment === 'Bearish' ? 'danger' : 'info'" class="news-sentiment"></p-tag>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dialogs -->
+  <p-dialog header="Crear Portfolio" [(visible)]="showCreatePortfolio" [modal]="true" [style]="{width: '450px'}">
+    <div class="dialog-form">
+      <div class="field">
+        <label>Nombre</label>
+        <input pInputText [(ngModel)]="newPortfolioName" placeholder="Mi Portfolio" />
+      </div>
+      <div class="field">
+        <label>Perfil de Riesgo</label>
+        <p-dropdown [options]="riskOptions" [(ngModel)]="newPortfolioRisk" optionLabel="label" optionValue="value"></p-dropdown>
+      </div>
+      <div class="field">
+        <label>Capital Inicial (&euro;)</label>
+        <p-inputNumber [(ngModel)]="newPortfolioCapital" [min]="0" mode="currency" currency="EUR" locale="es-ES"></p-inputNumber>
+      </div>
+    </div>
+    <ng-template pTemplate="footer">
+      <button pButton label="Cancelar" class="p-button-text" (click)="showCreatePortfolio = false"></button>
+      <button pButton label="Crear" icon="pi pi-check" (click)="createPortfolio()" [disabled]="!newPortfolioName"></button>
+    </ng-template>
+  </p-dialog>
+
+  <p-dialog header="A&ntilde;adir Posici&oacute;n" [(visible)]="showAddPosition" [modal]="true" [style]="{width: '450px'}">
+    <div class="dialog-form">
+      <div class="field">
+        <label>S&iacute;mbolo</label>
+        <input pInputText [(ngModel)]="addSymbol" placeholder="AAPL, MSFT, IBEX..." />
+      </div>
+      <div class="field">
+        <label>Cantidad</label>
+        <p-inputNumber [(ngModel)]="addQuantity" [min]="0" [minFractionDigits]="0" [maxFractionDigits]="6"></p-inputNumber>
+      </div>
+      <div class="field">
+        <label>Precio de Compra (&euro;)</label>
+        <p-inputNumber [(ngModel)]="addBuyPrice" [min]="0" mode="currency" currency="EUR" locale="es-ES"></p-inputNumber>
+      </div>
+    </div>
+    <ng-template pTemplate="footer">
+      <button pButton label="Cancelar" class="p-button-text" (click)="showAddPosition = false"></button>
+      <button pButton label="A&ntilde;adir" icon="pi pi-check" (click)="addPosition()" [disabled]="!addSymbol || !addQuantity"></button>
+    </ng-template>
+  </p-dialog>
+
+  <p-dialog header="Analizar Activo con IA" [(visible)]="showGenerateRec" [modal]="true" [style]="{width: '450px'}">
+    <div class="dialog-form">
+      <div class="field">
+        <label>S&iacute;mbolo del Activo</label>
+        <input pInputText [(ngModel)]="recSymbol" placeholder="AAPL, TSLA, AMZN..." />
+      </div>
+      <div class="field">
+        <label>Tu Perfil de Riesgo</label>
+        <p-dropdown [options]="riskOptions" [(ngModel)]="recRiskProfile" optionLabel="label" optionValue="value"></p-dropdown>
+      </div>
+    </div>
+    <ng-template pTemplate="footer">
+      <button pButton label="Cancelar" class="p-button-text" (click)="showGenerateRec = false"></button>
+      <button pButton label="Analizar" icon="pi pi-bolt" class="p-button-warning"
+              (click)="generateRecommendation()" [loading]="facade.generatingRecommendation()" [disabled]="!recSymbol"></button>
+    </ng-template>
+  </p-dialog>
+
+  <p-dialog header="Nueva Watchlist" [(visible)]="showCreateWatchlist" [modal]="true" [style]="{width: '400px'}">
+    <div class="dialog-form">
+      <div class="field">
+        <label>Nombre</label>
+        <input pInputText [(ngModel)]="newWatchlistName" placeholder="Tech Stocks, Fondos EU..." />
+      </div>
+    </div>
+    <ng-template pTemplate="footer">
+      <button pButton label="Cancelar" class="p-button-text" (click)="showCreateWatchlist = false"></button>
+      <button pButton label="Crear" icon="pi pi-check" (click)="createWatchlist()" [disabled]="!newWatchlistName"></button>
+    </ng-template>
+  </p-dialog>
+</div>

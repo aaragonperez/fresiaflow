@@ -1,6 +1,9 @@
 using FresiaFlow.Application.Ports.Inbound;
+using FresiaFlow.Application.Ports.Inbound.Investments;
 using FresiaFlow.Application.Ports.Outbound;
+using FresiaFlow.Application.Ports.Outbound.Investments;
 using FresiaFlow.Application.UseCases;
+using FresiaFlow.Application.UseCases.Investments;
 using FresiaFlow.Application.InvoicesReceived;
 using FresiaFlow.Application.AI;
 using FresiaFlow.Adapters.Outbound.Persistence;
@@ -12,6 +15,7 @@ using FresiaFlow.Adapters.Outbound.Pdf;
 using FresiaFlow.Adapters.Outbound.Excel;
 using FresiaFlow.Adapters.Outbound.OneDrive;
 using FresiaFlow.Adapters.Outbound.InvoiceSources;
+using FresiaFlow.Adapters.Outbound.Investments;
 using FresiaFlow.Adapters.Outbound.WhatsApp;
 using FresiaFlow.Adapters.Inbound.Api.Notifiers;
 using FresiaFlow.Infrastructure.HostedServices;
@@ -226,6 +230,45 @@ public static class DependencyInjection
             client.Timeout = TimeSpan.FromSeconds(30);
         });
         services.AddScoped<IWhatsAppNotificationService, MetaWhatsAppService>();
+
+        // ===== MÓDULO DE INVERSIONES =====
+
+        // Repositorios de inversiones
+        services.AddScoped<IAssetRepository, EfAssetRepository>();
+        services.AddScoped<IMarketDataRepository, EfMarketDataRepository>();
+        services.AddScoped<IPortfolioRepository, EfPortfolioRepository>();
+        services.AddScoped<IRecommendationRepository, EfRecommendationRepository>();
+        services.AddScoped<IWatchlistRepository, EfWatchlistRepository>();
+
+        // Proveedor de datos de mercado (Alpha Vantage)
+        services.AddHttpClient("MarketData", client =>
+        {
+            client.Timeout = TimeSpan.FromSeconds(30);
+        });
+        services.AddScoped<IMarketDataProvider>(sp =>
+        {
+            var httpClientFactory = sp.GetRequiredService<IHttpClientFactory>();
+            var httpClient = httpClientFactory.CreateClient("MarketData");
+            var apiKey = configuration["Investments:MarketData:ApiKey"] ?? "";
+            var baseUrl = configuration["Investments:MarketData:BaseUrl"] ?? "https://www.alphavantage.co";
+            var logger = sp.GetService<Microsoft.Extensions.Logging.ILogger<MarketDataProviderAdapter>>();
+            return new MarketDataProviderAdapter(httpClient, apiKey, baseUrl, logger);
+        });
+
+        // Servicio de IA para inversiones
+        services.AddScoped<IInvestmentAIService>(sp =>
+        {
+            var openAIClient = sp.GetRequiredService<IOpenAIClient>();
+            var logger = sp.GetService<Microsoft.Extensions.Logging.ILogger<InvestmentAIServiceAdapter>>();
+            return new InvestmentAIServiceAdapter(openAIClient, logger);
+        });
+
+        // Casos de uso de inversiones
+        services.AddScoped<IInvestmentDashboardUseCase, InvestmentDashboardUseCase>();
+        services.AddScoped<IManagePortfolioUseCase, ManagePortfolioUseCase>();
+        services.AddScoped<IGenerateRecommendationsUseCase, GenerateRecommendationsUseCase>();
+        services.AddScoped<IManageWatchlistUseCase, ManageWatchlistUseCase>();
+        services.AddScoped<ISearchAssetsUseCase, SearchAssetsUseCase>();
 
         // Invoice Sources Sync Services
         services.AddScoped<FresiaFlow.Adapters.Outbound.InvoiceSources.EmailSyncService>();
